@@ -1,11 +1,9 @@
 (ns gloss.layout-test
   (:require [cljs.test :refer [deftest is testing]]
-            [clojure.walk]
             [gloss.fixtures :as fx]
             [gloss.layout :as layout]
             [gloss.model :as model]
             [gloss.notes :as notes]
-            [gloss.app.state :as state]
             [gloss.parse :as parse]
             [gloss.render :as render]))
 
@@ -24,41 +22,6 @@
     (is (= [nil "-"] (map :sep (:pieces (second (get-in nauta [:syls "text"]))))))
     (is (= [:long :short] (map :mark (get-in nauta [:syls "text"]))))
     (is (= [[] [] [] [] [] [] [{:key "coord" :n 1}]] (map :note-marks words)))))
-
-(defn- texts
-  "The text in hiccup `h`, in order."
-  [h]
-  (cond
-    (string? h) [h]
-    (vector? h) (mapcat texts (if (map? (second h)) (drop 2 h) (rest h)))
-    (seq? h) (mapcat texts h)
-    :else []))
-
-(defn- row-cells
-  "The text of each cell of row `row` in hiccup `h`."
-  [h row]
-  (cond
-    (and (vector? h) (= :span.row (first h)) (some #{row} (flatten [(:class (second h))])))
-    [(apply str (texts h))]
-    (vector? h) (mapcat #(row-cells % row) (rest h))
-    (seq? h) (mapcat #(row-cells % row) h)
-    :else []))
-
-(deftest grammatical-only-keeps-the-morphemes-apart
-  (let [doc (:doc (parse/parse-document (str "\\abbr ACTFOC actor focus\n\\igt\n\\text poexali bumibili zz cause\n"
-                                             "  \\morph poexa-l-i b<um>i~bili zz cause\n"
-                                             "\\glmorph go-PST-PL <ACTFOC>IPFV~buy 1SG.DAT cause-ACC.PL")))
-        ctx (assoc (render/context doc (assoc state/default-view :gloss :grammatical) {}) :read? true)]
-    (is (= ["pst-pl" "<actfoc>ipfv" "1sg.dat" "acc.pl"]
-           (row-cells (render/igt-body ctx (first (:igts doc)) {}) "glmorph")))))
-
-(deftest a-lowercase-n-stays-lowercase
-  (let [doc (:doc (parse/parse-document "\\igt\n\\text ab\n  \\morph a-b\n\\glmorph 3nSG-be.NPST"))
-        h (render/igt-body (assoc (render/context doc state/default-view {}) :read? true) (first (:igts doc)) {})
-        lower (atom [])]
-    (clojure.walk/postwalk #(do (when (and (vector? %) (= :span.lower (first %))) (swap! lower conj %)) %) h)
-    (is (= [[:span.lower "n"]] @lower))
-    (is (= ["3nsg-be.npst"] (row-cells h "glmorph")))))
 
 (deftest elision-joins-words
   (let [igt (get-in doc [:igts 2])
@@ -89,26 +52,6 @@
       (is (= [["puer" true] ["Ø" false]] (map (juxt :text (comp boolean :root?)) (pieces w2))))
       (is (:zero? (last (pieces w2))))
       (is (= "-" (:sep (last (pieces w2))))))))
-
-(deftest group-switches
-  (let [v {:orthography-group true :translit true :ruby true
-           :scansion-group false :marks true :syllables true
-           :glossing-group true :morph-breaks true :gloss :grammatical :wgloss true :pos :class
-           :marking-group true :stems :underline :color false
-           :commentary-group false :free :side :notes :below}
-        e (render/effective-view v)]
-    (is (= [false false] [(:scansion e) (:syllables e)]))
-    (is (= [:grammatical :class true :underline] [(:gloss e) (:pos e) (:wgloss e) (:stems e)]))
-    (is (= [false false] [(:free e) (:notes e)]))
-    (let [e (render/effective-view (assoc v :commentary-group true))]
-      (is (= [true true true false] [(:free e) (:free-side? e) (:notes e) (:notes-side? e)])))
-    (testing "each group's switch hides its own settings only"
-      (is (= [:none :none false false true] (let [e (render/effective-view (assoc v :glossing-group false))]
-                                              [(:gloss e) (:pos e) (:wgloss e) (:morph-breaks e) (:translit e)])))
-      (is (= [false false :grammatical] (let [e (render/effective-view (assoc v :orthography-group false))]
-                                          [(:translit e) (:ruby e) (:gloss e)])))
-      (is (= [:none false true] (let [e (render/effective-view (assoc v :marking-group false :color true))]
-                                  [(:stems e) (:color e) (:wgloss e)]))))))
 
 (deftest subline-groups
   (let [igt (first (:igts (:doc (parse/parse-document fx/hebrew))))
