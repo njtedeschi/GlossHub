@@ -11,6 +11,7 @@
             [gloss.morph-test]
             [gloss.notes-test]
             [gloss.parse-test]
+            [gloss.render-test]
             [gloss.reserved-test]
             [gloss.tiers-test]
             [gloss.vocab-test]))

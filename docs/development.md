@@ -127,6 +127,7 @@ there.
 | `formatting_test.cljs` | formatting and links in `\text`, `\glword` and prose, and what the other tiers take from the text |
 | `reserved_test.cljs`, `tiers_test.cljs` | reserved characters and escapes by tier; the tier table |
 | `layout_test.cljs`, `vocab_test.cljs` | cutting words into pieces; abbreviations and parts of speech |
+| `render_test.cljs` | what the reader sees of an IGT, for each display setting: scansion over sublines, glosses, stems and roots, ruby, parts of speech, where notes and free translations go, and the editor's cells |
 | `app_test.cljs` | the website's logic through `handle` and the state functions: routes, editing published texts, undo, display options, saved data |
 | `markdown_test.cljs` | the Markdown subset, and reading a page; every Markdown page (the Guide's, About) has one title and a short description in plain words, its links lead to pages, and its examples parse cleanly (and every "broken" one with a problem) |
 | `guide_test.cljs` | the Guide's groups: none empty, no two pages with the same slug, and each page found by its slug and in its group |
