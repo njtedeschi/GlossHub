@@ -49,6 +49,7 @@ names everywhere, and CI runs the same scripts.
 | `npm run test:check` | the file checker over the published texts and the test texts: no problems, and each reads the same once written out |
 | `npm run build` | the optimized build, `public/js/main.js` |
 | `npm run test:browser` | the browser tests, against the last build (about a minute) |
+| `npm run coverage` | the unit tests again, measuring which code they run: a table per namespace, and a browsable report in `coverage/index.html`. It reports on the compiled JS, not the `.cljs` files (see `coverage.edn`), and the browser tests aren't counted |
 | `npm test` | all of it: unit tests, the file check, the build, browser tests |
 | `npm run check -- FILE.gloss …` | lists each file's problems (a folder stands for its `.gloss` files); with `--round-trip`, checks that each reads the same once written out. Fails if any file doesn't pass |
 | `npm run build:site` | assembles the deployable site in `site/` (after `npm run build`) |

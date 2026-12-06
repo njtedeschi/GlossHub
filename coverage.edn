@@ -1,0 +1,9 @@
+{:main gloss.test-runner
+ :target :nodejs
+ :output-to "target/coverage-build/test.js"
+ :output-dir "target/coverage-build/out"
+ :optimizations :none
+ ;; c8 follows source maps back to the .cljs files, but ClojureScript's maps
+ ;; are too coarse for that: unrun code is credited as run. Without them c8
+ ;; reports on the compiled JS, one file per namespace.
+ :source-map false}

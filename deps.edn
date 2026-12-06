@@ -9,4 +9,7 @@
   :check {:main-opts ["-m" "cljs.main" "-co" "check.edn" "-c"]}
   ;; Compile the tests; run them with `node target/test/test.js`.
   :test {:extra-paths ["test"]
-         :main-opts ["-m" "cljs.main" "-co" "test.edn" "-c"]}}}
+         :main-opts ["-m" "cljs.main" "-co" "test.edn" "-c"]}
+  ;; The tests again, built for `npm run coverage` (see coverage.edn).
+  :coverage {:extra-paths ["test"]
+             :main-opts ["-m" "cljs.main" "-co" "coverage.edn" "-c"]}}}
