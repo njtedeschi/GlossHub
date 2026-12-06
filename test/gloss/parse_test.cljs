@@ -522,3 +522,97 @@
            (for [l (:igts doc)] (map #(boolean (seq (:fmt %))) (:words l)))))
     (testing "written back closed in its line"
       (is (str/includes? (ser/document-source doc) "\\text a **b c**\n")))))
+
+;; ---------------------------------------------------------------------------
+;; Reading the source
+
+(defn- msgs
+  "The messages of the problems found reading `src`, with their source
+  lines: [[msg line] …]."
+  [src]
+  (map (juxt :msg :source-line) (:diagnostics (parse/parse-document src))))
+
+(deftest letters-typed-in-parts
+  (let [composed "pu\u00e9r"
+        {:keys [doc diagnostics]} (parse/parse-document "\\igt\n\\text pue\u0301r\n  \\morph pu\u00e9r\n\\note {pu\u00e9r} N.\n")
+        word (get-in doc [:igts 0 :words 0])]
+    (testing "an accent typed after its letter is read as the accented letter"
+      (is (= composed (model/surface-word word "text")))
+      (is (empty? diagnostics))
+      (is (empty? (check/check-doc doc)) "so \\morph matches the text"))))
+
+(deftest nested-braces
+  (is (= ["the {big} boy" "x"] (parse/tokenize-braced "{the {big} boy} x"))))
+
+(deftest an-igt-without-text
+  (is (= [["This IGT has no \\text tier." 1]]
+         (filter #(= "This IGT has no \\text tier." (first %)) (msgs "\\igt 1\n\\glword x\n")))
+      "pointing at the \\igt line"))
+
+(deftest a-text-without-a-title
+  (is (= "Untitled" (:title (:doc (parse/parse-document "\\igt\n\\text a\n"))))))
+
+;; ---------------------------------------------------------------------------
+;; The header
+
+(deftest header-commands
+  (let [doc #(:doc (parse/parse-document (str % "\\igt\n\\text a\n")))]
+    (is (= ["rtl" "la"] ((juxt :dir :lang) (doc "\\dir RTL\n\\lang la\n"))) "\\dir in any case")
+    (is (= [["Unknown header command \\foo." 1] ["Text before any command." 1]]
+           [(first (msgs "\\foo bar\n\\igt\n\\text a\n")) (first (msgs "Some words\n\\igt\n\\text a\n"))])
+        "nothing in the header is dropped without a word")
+    (is (= ["\\dir must be rtl or ltr, not “sideways”."
+            "\\abbr needs an abbreviation and its meaning: FOO"
+            "\\color needs an abbreviation and a color: NOM"]
+           (map first (msgs "\\dir sideways\n\\abbr FOO\n\\color NOM\n\\igt\n\\text a\n"))))
+    (is (= {:tag "NOM" :color "#929084"} (first (:colors (doc "\\color NOM #929084\n")))))))
+
+(deftest blank-options-are-no-options
+  (let [{:keys [doc diagnostics]} (parse/parse-document
+                                   "\\section[] One\n\\igt\n\\text a b\n\\note[] {a} A.\n\\note[] {b} B.\n\\section[] Two\n\\igt\n\\text c\n")]
+    (is (empty? diagnostics) "two blank labels aren't the same label")
+    (is (= [nil nil] (map :label (:sections doc))))
+    (is (= [nil nil] (map :tag (get-in doc [:igts 0 :notes]))))
+    (is (= 2 (count (notes/note-numbers doc))) "nor two blank tags the same note")))
+
+;; ---------------------------------------------------------------------------
+;; Reserved syntax
+
+(deftest more-reserved-syntax
+  (is (= [["A gloss can't start with “~” (“~y”): that is reserved for a word written apart from the word it belongs to. Write \\~ for a literal “~”." 3]]
+         (msgs "\\igt\n\\text a b\n\\glmorph x ~y\n")))
+  (is (empty? (msgs "\\igt\n\\text a + b\n\\ft one + two\n")) "a + in the free translation is prose"))
+
+;; ---------------------------------------------------------------------------
+;; An IGT's source editor
+
+(deftest what-the-igt-editor-leaves-out
+  (let [{:keys [igts diagnostics]} (parse/parse-igts (str "stray\n\\title X\n\\note {a} Before.\n\\section[s] S\n"
+                                                          "\\igt\n\\text a\n\\end\n\\note {@1 a} After.\n"))]
+    (testing "is ignored with a warning at its line"
+      (is (= [["Ignored text before the first IGT." 1]
+              ["Ignored \\title before the first IGT." 2]
+              ["Sections can't be added here; edit the document's source to add one." 4]
+              ["\\end can't be added here; edit the document's source." 7]]
+             (map (juxt :msg :source-line) diagnostics))))
+    (testing "but notes are kept, under the first IGT"
+      (is (= ["Before." "After."] (map :text (:notes (first igts))))))))
+
+;; ---------------------------------------------------------------------------
+;; Scansion and links
+
+(deftest more-scansion
+  (testing "anceps, and ‖ for a caesura"
+    (let [s (prosody/parse-scan "_ x × ‖ u")]
+      (is (= [:long :anceps :anceps :short] (:weights s)))
+      (is (= #{3} (:caesurae s)))
+      (is (empty? (:bad s)))))
+  (testing "a space after ‿ stays in the joined syllable"
+    (is (= [[0 3] [3 5]] (map (juxt :start :end) (:syllables (prosody/parse-syl "l(e)‿ u-bi"))))))
+  (testing "empty or unopened parentheses elide nothing"
+    (is (= [] (:elided (prosody/parse-syl "a() b) c")))))
+  (is (= [["The \\syl tier has no syllables." 3]] (msgs "\\igt\n\\text abc\n  \\syl ,\n"))))
+
+(deftest a-link-inside-a-link
+  (is (= ["A link opens at “b” before the one before it is closed."]
+         (map :msg (:diagnostics (text/parse-tier "[a [b](x)"))))))
