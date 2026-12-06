@@ -586,14 +586,17 @@
          "order" (assoc-in acc [:doc :order] (mapv tiers/row-key (str/split v #"\s+")))
          "dir" (if (#{"rtl" "ltr"} (str/lower-case v))
                  (assoc-in acc [:doc :dir] (str/lower-case v))
-                 (update acc :diagnostics conj {:level :error :msg (str "\\dir must be rtl or ltr, not “" v "”.")}))
+                 (update acc :diagnostics conj {:level :error :source-line (:source-line f)
+                                                :msg (str "\\dir must be rtl or ltr, not “" v "”.")}))
          "abbr" (if-let [[_ tag meaning] (re-matches #"(?s)(\S+)\s+(.+)" v)]
                   (assoc-in acc [:doc :abbrevs tag] meaning)
-                  (update acc :diagnostics conj {:level :error :msg (str "\\abbr needs an abbreviation and its meaning: " v)}))
+                  (update acc :diagnostics conj {:level :error :source-line (:source-line f)
+                                                 :msg (str "\\abbr needs an abbreviation and its meaning: " v)}))
          "color" (if-let [[_ tag color label] (re-matches #"(\S+)\s+(\S+)(?:\s+(.+))?" v)]
                    (update-in acc [:doc :colors] (fnil conj [])
                               (cond-> {:tag tag :color color} label (assoc :label label)))
-                   (update acc :diagnostics conj {:level :error :msg (str "\\color needs an abbreviation and a color: " v)}))
+                   (update acc :diagnostics conj {:level :error :source-line (:source-line f)
+                                                  :msg (str "\\color needs an abbreviation and a color: " v)}))
          "note" (-> acc
                     (update-in [:doc :notes] (fnil conj []) (note-of f))
                     (update :diagnostics conj

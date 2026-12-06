@@ -266,6 +266,13 @@
   (testing "every document is written with the version"
     (is (str/starts-with? (ser/document-source (:doc (parse/parse-document "\\text a"))) "\\glosshubformat 2\n\\title"))))
 
+(deftest header-problems-point-at-their-lines
+  (is (= [["\\dir must be rtl or ltr, not “sideways”." 2]
+          ["\\abbr needs an abbreviation and its meaning: FOO" 3]
+          ["\\color needs an abbreviation and a color: NOM" 4]]
+         (map (juxt :msg :source-line)
+              (:diagnostics (parse/parse-document "\\title T\n\\dir sideways\n\\abbr FOO\n\\color NOM\n\\igt\n\\text a\n"))))))
+
 (deftest version-1-commands
   (let [src "\\ex\n\\scan _\n\\text a\n\\morph[text] a\n\\syl[text] a\n\\translit b\n\\phonetic c"
         parse (fn [header] (parse/parse-document (str header src)))

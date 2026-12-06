@@ -8,6 +8,12 @@ format has a version of its own, independent of these
 
 ## [Unreleased]
 
+### Fixed
+
+- Problems with `\dir`, `\abbr` and `\color` give their line in
+  *Document source*, so they link to it, like other problems; they
+  gave none.
+
 ## [0.2.0] - 2026-10-24
 
 ### Added
