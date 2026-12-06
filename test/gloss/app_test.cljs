@@ -268,3 +268,160 @@
         (is (false? (state/published-changed? (actions/handle s nil [:override/keep "latin"]) "latin")))))
     (testing "it is saved with the texts"
       (is (= (:override-bases s) (:override-bases (storage/saved-form s)))))))
+
+;; ---------------------------------------------------------------------------
+;; Actions on a text of the reader's own
+
+;; Actions that open another page do it on a timer (gloss.app.state/go!),
+;; which sets location.hash: Node has no location, so the tests give it one.
+(when-not (exists? js/location)
+  (set! (.-location js/globalThis) #js {:hash ""}))
+
+(def ^:private mine-src
+  (str "\\title Mine\n"
+       "\\igt\n\\text a b\n\\glword x y\n\\ft One\n\\note[n] {a} Note A.\n"
+       "\\igt\n\\text c\n\\glword z\n"))
+
+(defn- mine
+  "A state with the reader's own text `src` (by default `mine-src`) open."
+  ([] (mine mine-src))
+  ([src] {:route {:page :own :id "d1"} :docs {"d1" (:doc (parse/parse-document src))} :order ["d1"]
+          :overrides {} :view (assoc state/default-view :row-orders {"d1" ["glword" "text"]})
+          :text-views {"d1" {:pos :full}} :ui {}}))
+
+(defn- key-event
+  "A keydown event for `k`, with `mods` (:shift :ctrl :meta), that records
+  whether its default was prevented in `prevented`."
+  [k prevented & mods]
+  (let [m (set mods)]
+    #js {:key k :shiftKey (m :shift) :ctrlKey (m :ctrl) :metaKey (m :meta)
+         :preventDefault #(reset! prevented true)}))
+
+(defn- typed
+  "An input event whose box holds `v`."
+  [v]
+  #js {:target #js {:value v}})
+
+(defn- igt-id [s i] (get-in (state/current-doc s) [:igts i :id]))
+
+(deftest editing-the-free-translation-a-note-and-the-title
+  (let [s (mine)
+        edit (fn [s target v] (-> s
+                                  (actions/handle nil [:edit/start target])
+                                  (actions/handle (typed v) [:edit/draft])
+                                  (actions/handle nil [:edit/commit])))]
+    (testing "each starts from its own value"
+      (is (= "One" (get-in (actions/handle s nil [:edit/start {:igt (igt-id s 0) :row "ft"}]) [:ui :draft])))
+      (is (= "Note A." (get-in (actions/handle s nil [:edit/start {:row "note" :note "n"}]) [:ui :draft])))
+      (is (= "Mine" (get-in (actions/handle s nil [:edit/start {:row "title"}]) [:ui :draft]))))
+    (testing "and is written back to its own place"
+      (is (= "Two" (get-in (state/current-doc (edit s {:igt (igt-id s 0) :row "ft"} "Two")) [:igts 0 :free])))
+      (is (= "Note B." (get-in (state/current-doc (edit s {:row "note" :note "n"} "Note B.")) [:igts 0 :notes 0 :text])))
+      (is (= "Yours" (:title (state/current-doc (edit s {:row "title"} "  Yours ")))))
+      (is (= "Untitled" (:title (state/current-doc (edit s {:row "title"} " "))))))))
+
+(deftest keys-while-editing-a-cell
+  (let [s (mine)
+        cell (fn [i w] {:igt (igt-id s i) :row "glword" :word w})
+        editing (fn [s] (get-in s [:ui :editing]))
+        key (fn [s k & mods] (actions/handle s (apply key-event k (atom false) mods) [:edit/key]))
+        start (fn [i w v] (-> s (actions/handle nil [:edit/start (cell i w)]) (actions/handle (typed v) [:edit/draft])))
+        glword (fn [s i w] (get-in (state/current-doc s) [:igts i :words w :glword]))]
+    (testing "Enter commits; Shift+Enter doesn't"
+      (let [s2 (key (start 0 0 "new") "Enter")]
+        (is (nil? (editing s2)))
+        (is (= "new" (glword s2 0 0))))
+      (is (= (cell 0 0) (editing (key (start 0 0 "new") "Enter" :shift)))))
+    (testing "Escape cancels"
+      (let [s2 (key (start 0 0 "new") "Escape")]
+        (is (nil? (editing s2)))
+        (is (= "x" (glword s2 0 0)))))
+    (testing "Tab commits and moves to the same row of the next word, across IGTs"
+      (let [s2 (key (start 0 1 "new") "Tab")]
+        (is (= "new" (glword s2 0 1)))
+        (is (= (cell 1 0) (editing s2)))
+        (is (= "z" (get-in s2 [:ui :draft])))))
+    (testing "Shift+Tab to the previous word, back into the IGT before"
+      (is (= (cell 0 1) (editing (key (start 1 0 "z") "Tab" :shift)))))
+    (testing "at either end of the text, Tab only commits, and leaves the key to the page"
+      (let [prevented (atom false)
+            s2 (actions/handle (start 1 0 "last") (key-event "Tab" prevented) [:edit/key])]
+        (is (nil? (editing s2)))
+        (is (= "last" (glword s2 1 0)))
+        (is (false? @prevented)))
+      (is (nil? (editing (key (start 0 0 "x") "Tab" :shift)))))
+    (testing "a blur commits only its own cell, not one being edited since"
+      (let [s2 (start 0 0 "new")]
+        (is (= s2 (actions/handle s2 nil [:edit/blur (cell 1 0)])))
+        (is (= "new" (glword (actions/handle s2 nil [:edit/blur (cell 0 0)]) 0 0)))))))
+
+(deftest deleting-takes-two-clicks
+  (let [s (mine)
+        id (igt-id s 0)]
+    (testing "an IGT"
+      (let [armed (actions/handle s nil [:igt/delete id])]
+        (is (= 2 (count (:igts (state/current-doc armed)))) "the first click only arms the button")
+        (is (= [:igt id] (get-in armed [:ui :confirm])))
+        (let [done (actions/handle armed nil [:igt/delete id])]
+          (is (= ["c"] (map #(model/surface-word (first (:words %)) "text") (:igts (state/current-doc done)))))
+          (is (= {} (:ui done))))
+        (is (= 2 (count (:igts (state/current-doc (actions/handle armed nil [:igt/delete (igt-id s 1)])))))
+            "a click on another IGT's button only arms that one")))
+    (testing "a text, with its display settings and row order"
+      (let [armed (actions/handle s nil [:doc/delete "d1"])
+            done (actions/handle armed nil [:doc/delete "d1"])]
+        (is (contains? (:docs armed) "d1"))
+        (is (empty? (:docs done)))
+        (is (= [] (:order done)))
+        (is (nil? (get-in done [:view :row-orders "d1"])))
+        (is (nil? (get-in done [:text-views "d1"])))))))
+
+(deftest source-boxes
+  (let [s (mine)
+        add (fn add ([s] (add s 0))
+                  ([s after] (-> s
+                                 (actions/handle nil [:igt/add after])
+                                 (actions/handle (typed "\\igt\n\\text new") [:source/draft]))))
+        firsts (fn [s] (map #(model/surface-word (first (:words %)) "text") (:igts (state/current-doc s))))]
+    (testing "a new IGT goes after the one it was added from, or at the end"
+      (is (= ["a" "new" "c"] (firsts (actions/handle (add s 0) nil [:source/apply]))))
+      (is (= ["a" "c" "new"] (firsts (actions/handle (add s nil) nil [:source/apply])))))
+    (testing "Ctrl+Enter or Cmd+Enter applies the box; Escape closes it"
+      (doseq [mod [:ctrl :meta]]
+        (let [prevented (atom false)
+              s2 (actions/handle (add s) (key-event "Enter" prevented mod) [:source/key [:source/apply]])]
+          (is (= 3 (count (:igts (state/current-doc s2)))))
+          (is @prevented)))
+      (let [s2 (actions/handle (add s) (key-event "Escape" (atom false)) [:source/key [:source/apply]])]
+        (is (= {} (:ui s2)))
+        (is (= 2 (count (:igts (state/current-doc s2))))))
+      (is (= (add s) (actions/handle (add s) (key-event "Enter" (atom false)) [:source/key [:source/apply]]))
+          "Enter alone is a new line"))))
+
+(deftest importing-an-edited-published-text-replaces-the-reader's
+  (with-redefs [state/library fx/library]
+    (let [source (str/replace fx/latin "\\title Latin sentences" "\\title My Latin")
+          s {:docs {} :order [] :overrides {"latin" (:doc (parse/parse-document fx/latin))} :override-bases {}}
+          s2 (actions/import-export s [{:kind "edited" :key "latin" :source source}])]
+      (is (= "My Latin" (get-in s2 [:overrides "latin" :title])))
+      (is (= (state/published-version "latin") (get-in s2 [:override-bases "latin"]))
+          "and counts as made from the published version as it is now")
+      (is (empty? (:docs s2)) "not added as a text of the reader's own"))))
+
+(deftest smaller-actions
+  (let [s (mine)]
+    (testing "a duplicate is a new text of the reader's own, its title marked"
+      (let [s2 (actions/handle s nil [:doc/duplicate nil])
+            id (second (:order s2))]
+        (is (= 2 (count (:order s2))))
+        (is (= "Mine (copy)" (get-in s2 [:docs id :title])))
+        (is (= :read (:pending-mode s2)))))
+    (testing "a note's highlight toggles"
+      (let [on (actions/handle s nil [:note/highlight "n"])]
+        (is (= #{"n"} (:note-highlight on)))
+        (is (= #{} (:note-highlight (actions/handle on nil [:note/highlight "n"]))))))
+    (testing "changing mode closes what was open"
+      (is (= [:edit {}] ((juxt :mode :ui) (actions/handle (assoc s :ui {:new? true}) nil [:mode/set :edit])))))
+    (testing "resetting the row order forgets only this text's"
+      (let [s2 (actions/handle (assoc-in s [:view :row-orders "d2"] ["text"]) nil [:row-order/reset])]
+        (is (= {"d2" ["text"]} (get-in s2 [:view :row-orders])))))))
