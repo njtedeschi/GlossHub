@@ -13,6 +13,7 @@
             [gloss.parse-test]
             [gloss.render-test]
             [gloss.reserved-test]
+            [gloss.serialize-test]
             [gloss.tiers-test]
             [gloss.vocab-test]))
 

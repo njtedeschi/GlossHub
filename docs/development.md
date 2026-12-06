@@ -126,6 +126,7 @@ there.
 | `notes_test.cljs` | notes: quotes, spans, `#n`, other IGTs, numbering |
 | `formatting_test.cljs` | formatting and links in `\text`, `\glword` and prose, and what the other tiers take from the text |
 | `reserved_test.cljs`, `tiers_test.cljs` | reserved characters and escapes by tier; the tier table |
+| `serialize_test.cljs` | writing a text out: what the site writes for each case it must not lose (sections without IGTs, scansion kept as written, escapes, the header), and that it reads back the same |
 | `layout_test.cljs`, `vocab_test.cljs` | cutting words into pieces; abbreviations and parts of speech |
 | `render_test.cljs` | what the reader sees of an IGT, for each display setting: scansion over sublines, glosses, stems and roots, ruby, parts of speech, where notes and free translations go, and the editor's cells |
 | `app_test.cljs` | the website's logic through `handle` and the state functions: routes, editing published texts, undo, display options, saved data |
