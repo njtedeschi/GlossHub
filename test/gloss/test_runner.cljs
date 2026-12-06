@@ -14,6 +14,7 @@
             [gloss.render-test]
             [gloss.reserved-test]
             [gloss.serialize-test]
+            [gloss.storage-test]
             [gloss.tiers-test]
             [gloss.vocab-test]))
 
