@@ -98,6 +98,12 @@ npm test        # unit tests, the file check, the build, browser tests
 
 [docs/development.md](docs/development.md) has the rest.
 
+## How it's made
+
+I use AI assistants, such as Claude Code, to help write GlossHub's code,
+tests and documentation. I review every change before it's merged, and
+I'm responsible for what's in the repository and on the site.
+
 ## License
 
 The code is released under the [MIT License](LICENSE). The Guide quotes
