@@ -40,6 +40,38 @@
       (is (empty? (problems "a,b.")))
       (is (empty? (problems "s<um>ulat"))))))
 
+(deftest each-problem-of-a-morph-entry
+  (let [problems #(:problems (morph/parse-morph-entry %))
+        zero-alone "A zero morpheme \\0 is a morpheme of its own: separate it with - or =."
+        whole "A stem [ … ] covers whole morphemes: "]
+    (doseq [[entry msg fine]
+            [["[puer-ōs" "A stem [ is not closed." "[puer]-ōs"]
+             ["puer]-ōs" "A ] closes no stem." "[puer]-ōs"]
+             ["pu[er-ōs]" (str whole "open it at the start of one.") "pu-[er-ōs]"]
+             ["[pu]er-ōs" (str whole "close it at the end of one.") "[puer]-ōs"]
+             ["(pu-er" "A root (…) is not closed within its morpheme." "(pu)-er"]
+             ["pu)-er" "A ) closes no root." "(pu)-er"]
+             ["puer-Øa" zero-alone "puer-Ø-a"]
+             ["puer\\0" zero-alone "puer-\\0"]
+             ["puer--ōs" "An empty morpheme: two separators in a row, or one at the edge of the word." "puer-ōs"]
+             ["puer-" "An empty morpheme: two separators in a row, or one at the edge of the word." "puer"]
+             ["pu\\ er" "A backslash must be escaped: write \\\\." "puer"]]]
+      (testing entry
+        (is (= [msg] (problems entry)))
+        (is (empty? (problems fine)) (str "but not " fine))))
+    (testing "nesting, and the bracket it leaves over"
+      (is (= ["Roots ( … ) can't be nested." "A ) closes no root."] (problems "k((a)t)")))
+      (is (= ["Infixes can't be nested." "A > closes no infix."] (problems "s<u<m>>ulat")))
+      (is (empty? (problems "k(a)(t)")))
+      (is (empty? (problems "s<um>ulat"))))
+    (testing "Ø and ∅ are \\0"
+      (is (= [[nil true] [nil true] [nil true]]
+             (for [e ["puer-\\0" "puer-Ø" "puer-∅"]]
+               (map :zero? (:segs (morph/parse-morph-entry e)))))))
+    (testing "a \\morph entry shorter than its word"
+      (is (re-find #"it has nothing where the word has “s”"
+                   (first (checks "\\text puers\n\\morph puer")))))))
+
 (deftest morph-on-the-text
   (testing "capitals, diacritics and punctuation don't count; the text shows as written"
     (let [w (word "\\text Mūsa,\n\\morph mus-a" 0)]
