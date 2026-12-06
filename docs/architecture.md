@@ -82,6 +82,7 @@ which the Clojure CLI runs on Java with the options in an `.edn` file:
 | `release.edn` | `npm run build` (`clojure -M:release`) | `:advanced` | `public/js/main.js`, one optimized file |
 | `test.edn` | `npm run test:unit` (`clojure -M:test`) | `:none`, target Node | `target/test/test.js`, run with `node` |
 | `check.edn` | `npm run check`, `npm run test:check` (`clojure -M:check`) | `:none`, target Node | `target/check/check.js`, the file checker |
+| `coverage.edn` | `npm run coverage` (`clojure -M:coverage`) | `:none`, target Node, no source maps | `target/coverage-build/test.js`, the unit tests, run under c8 |
 
 The release build goes through the Google Closure Compiler's advanced
 optimizations, which drop dead code and shorten names. Code that touches
@@ -133,7 +134,9 @@ runs `cljs.test`), so the core and the website's logic are tested without
 a browser. The browser tests (`test/browser/`) are JavaScript: they drive
 Chromium through Playwright against the built site. The file checker
 runs in the tests too, over the published texts and the test texts.
-development.md says what to test where.
+`npm run coverage` measures which code the unit tests run, on the
+compiled JS (`coverage.edn` says why). development.md says what to test
+where.
 
 ---
 

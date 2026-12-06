@@ -1,0 +1,6 @@
+{
+  "include": ["target/coverage-build/out/gloss/**"],
+  "exclude": ["**/*_test.js", "**/fixtures.js", "**/test_runner.js"],
+  "reporter": ["text", "html"],
+  "reports-dir": "coverage"
+}
