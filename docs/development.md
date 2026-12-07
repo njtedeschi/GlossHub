@@ -50,6 +50,7 @@ names everywhere, and CI runs the same scripts.
 | `npm run build` | the optimized build, `public/js/main.js` |
 | `npm run test:browser` | the browser tests, against the last build (about a minute) |
 | `npm run coverage` | the unit tests again, measuring which code they run: a table per namespace, and a browsable report in `coverage/index.html`. It reports on the compiled JS, not the `.cljs` files (see `coverage.edn`), and the browser tests aren't counted |
+| `npm run breakages -- LIST.cjs …` | breaks the code on purpose in the listed ways and reports which breakages the unit tests catch (see *Breakages* below); several minutes per list |
 | `npm test` | all of it: unit tests, the file check, the build, browser tests |
 | `npm run check -- FILE.gloss …` | lists each file's problems (a folder stands for its `.gloss` files); with `--round-trip`, checks that each reads the same once written out. Fails if any file doesn't pass |
 | `npm run build:site` | assembles the deployable site in `site/` (after `npm run build`) |
@@ -175,6 +176,65 @@ depend on what the site publishes.
 - What only a real browser shows (**focus, events, rendering, storage,
   small screens**): a browser test.
 - **A bug**: first a test that fails because of it, then the fix.
+
+### Breakages (`npm run breakages`)
+
+Coverage says which code the unit tests run, not whether they check what
+it does: a line can run in every test and still be wrong without any
+failing. A breakage is a small deliberate mistake in the code (a check
+switched off, a rule firing where it shouldn't, an off-by-one), and
+`npm run breakages` makes each in turn and runs the unit tests: a good
+test suite fails for every one.
+
+This is mutation testing. Tools for it (Stryker for JavaScript, PIT for
+Java) generate the mistakes themselves on each run, so nothing is kept
+and nothing goes stale; none is in common use for ClojureScript, and one
+run on the compiled JavaScript would make its mistakes in generated code,
+often the compiler's own, that is hard to trace back to the `.cljs`.
+Here, then, breakages are written by hand, for the occasion, in a list
+for one file. Lists are kept outside the repository: each `find` is
+exact source text, so a list goes stale as soon as its code changes, and
+a kept list would need maintaining or would make every run fail. (A tool
+that generates them would replace the lists.) A list is a module:
+
+```js
+// morph.cjs
+module.exports = {
+  file: 'src/gloss/morph.cljs',
+  breakages: [
+    // A stem left open is no longer reported.
+    { name: 'stem-not-closed',
+      find: '(pos? (:depth st)) (add-problem "A stem [ is not closed.")',
+      replace: 'false (add-problem "A stem [ is not closed.")' },
+  ],
+};
+```
+
+```sh
+npm run breakages -- ../morph.cjs ../parse.cjs
+npm run breakages -- ../morph.cjs --only stem-not-closed
+npm run breakages -- ../morph.cjs --compare main
+```
+
+It works on temporary copies of the repository, so the working tree is
+never changed, and first checks that the unit tests pass unbroken. With
+`--compare`, each breakage also runs against the tests as they were at
+that git ref, to show what a test change adds. Each breakage costs a
+compile and a test run, so a list takes several minutes; this is a check
+to run when it matters, not on every commit:
+
+- **Adding tests:** write breakages for what the tests should guard, and
+  show what the change catches with `--compare main`.
+- **Before a large change** (a refactor, a format version): break the
+  code it touches, so that tests that pass afterwards mean something.
+  Write tests for any breakage missed first.
+- **After it:** a breakage whose code is gone is reported as not
+  applying (its `find` must occur exactly once). Write breakages against
+  the new code for what you're least sure of, and run them with
+  `--compare` against the tests from before.
+
+A breakage that can't be caught, because it changes nothing anyone could
+see, doesn't belong in a list: it would make every run fail.
 
 ---
 
