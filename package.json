@@ -11,6 +11,7 @@
     "test:unit": "node -e \"require('fs').rmSync('target/test',{recursive:true,force:true})\" && clojure -M:test && node target/test/test.js",
     "test:check": "clojure -M:check && node target/check/check.js texts test/fixtures && node target/check/check.js --round-trip texts test/fixtures",
     "test:browser": "node --test --test-concurrency=1 \"test/browser/*.test.cjs\"",
+    "breakages": "node scripts/breakages.cjs",
     "coverage": "node -e \"require('fs').rmSync('target/coverage-build',{recursive:true,force:true})\" && clojure -M:coverage && c8 node target/coverage-build/test.js",
     "check": "clojure -M:check && node target/check/check.js"
   },
