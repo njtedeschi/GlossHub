@@ -26,10 +26,41 @@
     (is (= ["" [:a {:href "https://example.org" :target "_blank" :rel "noopener"} "x"] ""]
            (md/inline "[x](https://example.org)")))))
 
+(deftest drawing-a-page
+  (testing "paragraphs and lists"
+    (is (= [[:p ["one " [:em "two"] ""]] [:ul [[:li ["a"]] [:li ["b"]]]]]
+           (md/render "one *two*\n\n- a\n- b" nil))))
+  (testing "each code block is given its place among the page's code blocks, not among all its blocks"
+    (let [page "## A\n\nText.\n\n```gloss\none\n```\n\n- item\n\n```\ntwo\n```\n\nMore.\n\n```gloss broken\nthree\n```"
+          seen (atom [])]
+      (doall (md/render page (fn [b n] (swap! seen conj [n (:text b)]) [:fence n])))
+      (is (= [[0 "one"] [1 "two"] [2 "three"]] @seen))
+      (is (= [[:fence 0] [:fence 1] [:fence 2]] (filter #(= :fence (first %)) (md/render page (fn [_ n] [:fence n]))))))))
+
+(deftest where-blocks-end
+  (testing "a list right after a paragraph line, and a paragraph line right after a list"
+    (is (= [{:type :para :text "Some:"} {:type :list :items ["a" "b"]} {:type :para :text "Then more."}]
+           (md/blocks "Some:\n- a\n- b\nThen more."))))
+  (testing "a # heading, a code block left open, Windows line ends"
+    (is (= [{:type :heading :level 1 :text "T"}] (md/blocks "# T")))
+    (is (= [{:type :fence :info "" :text "a\nb"}] (md/blocks "```\na\nb")))
+    (is (= [{:type :para :text "a b"} {:type :para :text "c"}] (md/blocks "a\r\nb\r\n\r\nc")))))
+
+(deftest which-code-blocks-are-examples
+  (is (= [{:source "a" :broken? false} {:source "b" :broken? true} {:source "c" :broken? false}]
+         (md/examples {:body "```gloss\na\n```\n```gloss broken\nb\n```\n```gloss grid\nc\n```\n```\nd\n```\n```text\ne\n```"}))))
+
+(deftest text-that-only-looks-like-a-mark
+  (doseq [t ["2 * 3" "a ` b" "**x" "[no link]" "[x] (y)"]]
+    (is (= [t] (md/inline t)) t)))
+
 (deftest reading-a-page
   (is (= {:front-matter {:description "D"} :title "T" :body "\nB"}
          (md/read-page "---\ndescription: D\n---\n\n# T\n\nB")))
-  (is (nil? (:title (md/read-page "## Not a title\n\nB")))))
+  (is (nil? (:title (md/read-page "## Not a title\n\nB"))))
+  (testing "without front matter; a front matter line that isn't key: value is skipped"
+    (is (= {:front-matter {} :title "T" :body "B"} (md/read-page "# T\nB")))
+    (is (= {:description "D"} (:front-matter (md/read-page "---\nnot a field\ndescription: D\n---\n# T"))))))
 
 ;; The rest checks every Markdown page: the Guide's, and About.
 
