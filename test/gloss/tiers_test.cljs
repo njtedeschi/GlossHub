@@ -51,8 +51,8 @@
     (is (= ["s" "um" "ulat"] (map :text (model/segs w "text"))))
     (is (= ["s" "um" "ulat"] (map :text (model/segs w "translit"))))
     (is (= "s<um>ulat" (model/morph-src w "translit"))))
-  (is (= "syl[translit]" (model/segmentation-tier "syl" "translit")))
-  (is (= "morph" (model/segmentation-tier "morph" "text"))))
+  (is (= "syl[translit]" (model/seg-key "syl" "translit")))
+  (is (= "morph" (model/seg-key "morph" "text"))))
 
 (deftest formatting-from-text
   (let [w (word "\\ex\n\\text **Mūs**a\n\\morph Mūs-a")]

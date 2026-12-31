@@ -195,7 +195,7 @@
   tiers can't be aligned, {:raw r :diagnostics ds}: the tiers kept as
   written, by tier (\"scan\", and \"syl\" or \"syl[translit]\")."
   [letters word-starts scan-src syl-src s]
-  (let [syl-key (model/segmentation-tier "syl" s)
+  (let [syl-key (model/seg-key "syl" s)
         fail (fn [reason]
                {:raw (cond-> {syl-key {:text syl-src :reason reason}}
                        scan-src (assoc "scan" {:text scan-src :reason reason}))

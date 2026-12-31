@@ -21,15 +21,15 @@
 (defn- morph-problems
   "The problems found dividing the word with each surface's \\morph entry."
   [_ word]
-  (for [s model/surfaces
+  (for [s model/divisible
         {:keys [level msg]} (get-in word [:surfaces s :morph-problems])]
-    {:level level :msg msg :field (model/segmentation-tier "morph" s)}))
+    {:level level :msg msg :field (model/seg-key "morph" s)}))
 
 (defn- surface-agreement
   "Where both surfaces have a \\morph entry, they must divide the word alike."
   [_ word]
-  (when (every? #(model/morph-src word %) model/surfaces)
-    (let [[ms ts] (map #(model/segs word %) model/surfaces)
+  (when (every? #(model/morph-src word %) model/divisible)
+    (let [[ms ts] (map #(model/segs word %) model/divisible)
           shape (fn [ss] (mapv (juxt :sep :zero? :infix? :cont?) ss))
           ;; Marking in only one tier is fine; in both, it must agree.
           differ? (fn [k] (and (some k ms) (some k ts)
@@ -141,14 +141,14 @@
   "Where an IGT's two syllable tiers, which have as many syllables, first
   begin a word at different syllables, as a warning, or nil."
   [igt]
-  (let [places (for [s model/surfaces]
+  (let [places (for [s model/divisible]
                  (word-places (model/surface-letters igt s) (model/surface-ranges igt s)
                               (:syllables (model/prosody igt s))))
         i (first (filter (fn [i] (let [[a b] (map #(nth % i) places)] (and a b (not= a b))))
                          (range (apply min (map count places)))))]
     (when i
-      (let [[s1 s2] model/surfaces
-            tier #(str "\\" (model/segmentation-tier "syl" %))
+      (let [[s1 s2] model/divisible
+            tier #(str "\\" (model/seg-key "syl" %))
             word (fn [s] (let [{:keys [start end]} (nth (model/surface-ranges igt s) (inc i))]
                            (str "“" (subs (model/surface-letters igt s) start end) "”")))
             where (fn [[kind j]] (str (if (= :with kind) "with" "inside") " syllable " (inc j)))
@@ -162,16 +162,16 @@
   "Where both surfaces have syllables, they must be as many, and begin each
   word at the same syllable. Problems point at \\syl[translit]."
   [igt]
-  (when (every? #(model/prosody igt %) model/surfaces)
-    (let [counts (map #(count (:syllables (model/prosody igt %))) model/surfaces)]
+  (when (every? #(model/prosody igt %) model/divisible)
+    (let [counts (map #(count (:syllables (model/prosody igt %))) model/divisible)]
       (some-> (if (apply not= counts)
                 {:level :error
-                 :msg (str (str/join " but " (map (fn [s n] (str "\\" (model/segmentation-tier "syl" s) " has "
+                 :msg (str (str/join " but " (map (fn [s n] (str "\\" (model/seg-key "syl" s) " has "
                                                                  (english/counted n "syllable" "syllables")))
-                                                  model/surfaces counts))
+                                                  model/divisible counts))
                            ".")}
                 (word-start-problem igt))
-              (assoc :field (model/segmentation-tier "syl" "translit"))
+              (assoc :field (model/seg-key "syl" "translit"))
               vector))))
 
 ;; ---------------------------------------------------------------------------

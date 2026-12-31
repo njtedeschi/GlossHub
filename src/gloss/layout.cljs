@@ -102,7 +102,7 @@
   {:index i
    :word word
    :start (:start (ranges "text"))
-   :syls (into {} (for [s model/surfaces
+   :syls (into {} (for [s model/divisible
                         :let [text? (= s "text"), segs (model/segs word s)]
                         :when (or text? (seq segs))]
                     [s (segs-layout segs (ranges s) (letters s) (model/prosody igt s)
@@ -114,12 +114,12 @@
   IGT's marks by word (gloss.notes/note-index), and its link (:link), if
   it has one."
   [igt marks]
-  (let [ranges (into {} (for [s model/surfaces] [s (model/surface-ranges igt s)]))
-        letters (into {} (for [s model/surfaces] [s (model/surface-letters igt s)]))
+  (let [ranges (into {} (for [s model/divisible] [s (model/surface-ranges igt s)]))
+        letters (into {} (for [s model/divisible] [s (model/surface-letters igt s)]))
         links (model/links igt)
         ;; Words a syllable crosses into stay with the word before, by the
         ;; surface whose syllables are drawn (the first that has them).
-        scanned (or (first (filter #(model/prosody igt %) model/surfaces)) "text")
+        scanned (or (first (filter #(model/prosody igt %) model/divisible)) "text")
         syllables (:syllables (model/prosody igt scanned))
         cross-ranges (ranges scanned)
         crosses? (fn [pos] (some #(< (:start %) pos (:end %)) syllables))
