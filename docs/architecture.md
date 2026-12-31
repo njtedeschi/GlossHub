@@ -248,7 +248,7 @@ words):
             :glword "sings"}]
    :free "The sailor sings."
    :notes [{:tag "sailor"                   ; \note[sailor] {nauta} The sailor.
-            :groups [{:words "nauta"}]       ; or {:from :to}, :at {:label}, :star?
+            :groups [{:quote "nauta"}]       ; or {:from :to}, :at {:label}, :star?
             :text "The sailor."}]}]}
 ```
 

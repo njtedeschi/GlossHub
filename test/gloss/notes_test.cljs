@@ -22,8 +22,8 @@
 (deftest reading-notes
   (let [d (doc "\\ex\n\\text Mūsa, mihī causās memorā\n\\note[muse] {musa} The Muse.\n\\note {mihī causās} To me.")
         [l] (:igts d)]
-    (is (= [{:tag "muse" :groups [{:words "musa"}] :text "The Muse."}
-            {:groups [{:words "mihī causās"}] :text "To me."}]
+    (is (= [{:tag "muse" :groups [{:quote "musa"}] :text "The Muse."}
+            {:groups [{:quote "mihī causās"}] :text "To me."}]
            (:notes l)))
     (is (empty? (check/check-doc d)))
     (testing "the number goes after the last word quoted"
@@ -77,7 +77,7 @@
            (problems "\\ex\n\\text a b c b\n\\note {a … b#3} x")))
     (is (empty? (problems "\\ex\n\\text a x a b\n\\note {a#2 … b} x"))))
   (testing "an escaped # is part of the quote"
-    (is (= "a\\#2" (ser/group-text {:words "a#2"})))))
+    (is (= "a\\#2" (ser/group-text {:quote "a#2"})))))
 
 (deftest other-igts
   (testing "@label, by the label written after \\ex"

@@ -14,7 +14,7 @@
 ;; A note is {:tag :text :groups}, kept under the IGT it is written under
 ;; (the IGT's :notes) or, after \end, in the document's :notes. Each group
 ;; quotes the words the note is about:
-;;   {:words "tot adīre"}            consecutive words
+;;   {:quote "tot adīre"}            consecutive words
 ;;   {:from "quō" :to "laesō"}       from one quote to the next of another,
 ;;                                   possibly in the IGTs that follow
 ;; with :at {:label :section} for another IGT (\note {@10 …}), and :star?
@@ -122,7 +122,7 @@
   [group igt-id igts pos]
   (let [li (pos igt-id)
         span? (some? (:from group))
-        [q n] (if span? [(:from group) (:from-nth group)] [(:words group) (:nth group)])
+        [q n] (if span? [(:from group) (:from-nth group)] [(:quote group) (:nth group)])
         ks (quote-keys q)
         where (if (:at group) "in that IGT" "in this IGT")
         ;; The first surface the quote occurs on: \text, else \text[translit].

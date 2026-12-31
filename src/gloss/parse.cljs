@@ -123,8 +123,8 @@
                 (cond-> {:from from :to to}
                   fnth (assoc :from-nth fnth)
                   tnth (assoc :to-nth tnth)))
-              (let [[words n] (with-place body)]
-                (cond-> {:words words} n (assoc :nth n))))
+              (let [[q n] (with-place body)]
+                (cond-> {:quote q} n (assoc :nth n))))
       label (assoc :at (cond-> {:label label} section (assoc :section section)))
       star (assoc :star? true))))
 
