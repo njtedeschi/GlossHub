@@ -31,8 +31,8 @@
   "The document's notes in order, each [key note home-igt-id]: those under
   IGTs, then those after \\end (home nil)."
   [doc]
-  (let [under (for [igt (:igts doc), note (:notes igt)] [note (:id igt)])
-        back (for [note (:notes doc)] [note nil])]
+  (let [under (for [igt (:igts doc), note (model/notes-under igt)] [note (:id igt)])
+        back (for [note (model/end-notes doc)] [note nil])]
     (vec (map-indexed (fn [i [note home]] [(note-key note i) note home])
                       (concat under back)))))
 
@@ -158,19 +158,20 @@
   "Where things are in a document, for matching notes: IGTs in order, each
   IGT's position, IGTs by [section label], sections by label."
   [doc]
-  (let [igts (vec (:igts doc))]
+  (let [igts (vec (:igts doc))
+        section-id (into {} (for [[igt s] (model/section-of doc)] [igt (:id s)]))]
     {:igts igts
      :pos (into {} (map-indexed (fn [i l] [(:id l) i]) igts))
-     :by-id (into {} (map (juxt :id identity) igts))
-     :igts-by-label (group-by (juxt :section :label) (filter :label igts))
-     :sections (into {} (for [s (:sections doc) :when (:label s)] [(:label s) (:id s)]))}))
+     :section-id section-id
+     :igts-by-label (group-by (juxt (comp section-id :id) :label) (filter :label igts))
+     :sections (into {} (for [s (model/sections doc) :when (:label s)] [(:label s) (:id s)]))}))
 
 (defn- match-note
   "One note matched: the words its groups quote (:members), the words that
   show its number (:marks), and its problems."
-  [{:keys [igts pos by-id igts-by-label sections]} [k note home]]
+  [{:keys [igts pos section-id igts-by-label sections]} [k note home]]
   (let [results (for [g (:groups note)]
-                  (let [{:keys [igt problem]} (locate g home igts-by-label sections (:section (by-id home)))]
+                  (let [{:keys [igt problem]} (locate g home igts-by-label sections (section-id home))]
                     (if igt
                       (assoc (match-group g igt igts pos) :star? (:star? g))
                       {:problem problem})))

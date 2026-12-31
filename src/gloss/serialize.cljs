@@ -247,7 +247,7 @@
         [(str "\\scan " (:text r))]
         (scan-of (some #(model/prosody igt %) model/divisible)))
       (mapcat #(block-lines igt has %) written-order)
-      (map note-source (:notes igt))))))
+      (map note-source (model/notes-under igt))))))
 
 (defn- grid-rows
   "An IGT's rows on a grid (`igt-grid`) for one of the `written-order`."
@@ -285,8 +285,9 @@
   "A whole document as source text: the header, then the IGTs under their
   section headings, then \\end and the notes after it."
   [doc]
-  (let [sections (:sections doc)
+  (let [sections (vec (model/sections doc))
         position (into {} (map-indexed (fn [i s] [(:id s) i]) sections))
+        section-of (model/section-of doc)
         m #(model/meta-of doc %)
         header (concat
                 [(str "\\glosshubformat " format-version)
@@ -304,7 +305,7 @@
         ;; section without IGTs keeps its place.
         [blocks next-section]
         (reduce (fn [[out k] igt]
-                  (let [to (when-let [s (:section igt)] (position s))
+                  (let [to (when-let [s (section-of (:id igt))] (position (:id s)))
                         [out k] (if (and to (>= to k))
                                   [(into out (map section-heading (subvec sections k (inc to)))) (inc to)]
                                   [out k])]
@@ -312,8 +313,8 @@
                 [[] 0]
                 (:igts doc))
         blocks (into blocks (map section-heading (drop next-section sections)))
-        back (when (seq (:notes doc))
-               (cons "\\end" (map note-source (:notes doc))))]
+        back (when (seq (model/end-notes doc))
+               (cons "\\end" (map note-source (model/end-notes doc))))]
     (str (str/join "\n" header) "\n\n" (str/join "\n\n" blocks)
          (when back (str "\n\n" (str/join "\n" back)))
          "\n")))
