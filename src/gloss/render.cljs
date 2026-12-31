@@ -184,7 +184,7 @@
   morpheme is (an infix's host, in two segments, as one)."
   [ctx word]
   (let [structure (or (model/morph-structure word) (model/segs word "text"))
-        glosses (:glmorph word)
+        glosses (model/glosses word)
         of (morph/gloss-segments structure glosses)
         surface-segs (for [s model/surfaces :when (model/morph-src word s)] (model/segs word s))]
     (for [[gi g] (map-indexed vector glosses)
@@ -207,7 +207,7 @@
   (let [kept (keep (fn [g]
                      (when-let [els (seq (filter vocab/grammatical? (vocab/gloss-elements (:text g))))]
                        (assoc g :els els)))
-                   (:glmorph word))]
+                   (model/glosses word))]
     (map-indexed (fn [i {:keys [els sep infix?]}]
                    (list (cond
                            infix? [:span.sep "<"]
@@ -293,7 +293,7 @@
     [:span.pc {:class [(when (and scan? (:elided? p)) "elided")
                        (when (and (stem-class ctx) (:stem? seg)) (stem-class ctx))
                        (when (and (root-class ctx) (:root? p)) (root-class ctx))]
-               :style (color-style ctx (:text (get (:glmorph word) (get (morph/segment-glosses segs (:glmorph word)) (:morph p)))))}
+               :style (color-style ctx (:text (get (model/glosses word) (get (morph/segment-glosses segs (model/glosses word)) (:morph p)))))}
      (cond
        (:zero? p) (when breaks? (list (when (:sep p) [:span.sep (:sep p)]) "Ø"))
        (:joint? p) (when-not breaks? (:text p))
@@ -340,7 +340,7 @@
      (when-not (str/blank? (:pre word)) [:span.punct (:pre word)])
      (let [syls (syls-view ctx word (model/segs word "text") (get-in wl [:syls "text"]) scan?)
            sample (get-in ctx [:ruby-samples "text"])
-           content (if (and (:ruby view) sample (empty? (:ruby word)))
+           content (if (and (:ruby view) sample (empty? (model/word-ruby word)))
                      (with-ruby-strut syls sample)
                      syls)]
        ;; A link opens when reading; when editing it only shows where it goes.
@@ -380,7 +380,7 @@
 (defn- transcription-view
   "A word's transcription in row `row`, raw IPA, in its delimiters."
   [word row]
-  (when-let [t (not-empty (get word (keyword row)))]
+  (when-let [t (not-empty (model/transcription word row))]
     (let [[open close] (get-in tiers/by-name [row :delimiters])]
       (list [:span.delim open] t [:span.delim close]))))
 
@@ -423,7 +423,7 @@
   it has more or fewer morphemes than the word."
   [ctx igt wl]
   (let [word (:word wl)
-        mismatch? (and (seq (:glmorph word)) (not= (count (:glmorph word)) (model/morph-count word)))]
+        mismatch? (and (seq (model/glosses word)) (not= (count (model/glosses word)) (model/morph-count word)))]
     (cell ctx igt (:index wl) "glmorph" ["glmorph" (when mismatch? "mismatch")] "Click to edit the morphemic gloss"
           (if (= :grammatical (get-in ctx [:view :gloss])) (grammatical-gloss ctx word) (full-gloss ctx word)))))
 
@@ -431,7 +431,7 @@
   "Parts of speech, one per syntactic word."
   [ctx igt wl]
   (cell ctx igt (:index wl) "pos" "pos" "Click to edit the part of speech"
-        (let [parts (vocab/pos-parts (:pos (:word wl)))]
+        (let [parts (vocab/pos-parts (model/pos-text (:word wl)))]
           (when (seq parts)
             (interpose [:span.sep "="] (map #(pos-tag % (= :full (get-in ctx [:view :pos]))) parts))))))
 
@@ -439,12 +439,13 @@
   "The informal gloss: with its own formatting if it has any, else the
   text's (gloss.tiers :own+from-text)."
   [ctx igt wl]
-  (let [word (:word wl)]
+  (let [word (:word wl)
+        [text runs] (model/glword word)]
     (cell ctx igt (:index wl) "glword" "glword" "Click to edit the informal gloss"
-          (when-not (str/blank? (:glword word))
-            (if (seq (:glword-fmt word))
-              (formatted (:glword word) (when (get-in ctx [:view :text-fmt]) (:glword-fmt word)))
-              [:span {:class (style-classes (text-styles ctx "glword" word))} (:glword word)])))))
+          (when-not (str/blank? text)
+            (if (seq runs)
+              (formatted text (when (get-in ctx [:view :text-fmt]) runs))
+              [:span {:class (style-classes (text-styles ctx "glword" word))} text])))))
 
 (defn- row-cell
   "A word's cell in row `row`."
@@ -550,7 +551,7 @@
   (let [ctx (assoc ctx :ruby-samples
                    ;; A reading from this IGT, if it has any, for the
                    ;; invisible readings of cells without one (with-ruby-strut).
-                   (into {} (for [w (:words igt), r (:ruby w)] ["text" (:text r)])))]
+                   (into {} (for [w (:words igt), r (model/word-ruby w)] ["text" (:text r)])))]
     [:div.words {:class [(when scanned? (if (= "translit" (:scan-row ctx)) "scanned-translit" "scanned"))
                          (when (and (get-in ctx [:view :ruby]) (some :ruby (:words igt))) "has-ruby")]}
      (for [unit units]

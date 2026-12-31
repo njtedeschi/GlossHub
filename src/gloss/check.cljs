@@ -45,7 +45,7 @@
 (defn- gloss-count
   "A morphemic gloss has a gloss morpheme for each morpheme."
   [_ word]
-  (let [n (model/morph-count word), gs (:glmorph word)]
+  (let [n (model/morph-count word), gs (model/glosses word)]
     (when (and (seq gs) (not= n (count gs)))
       [{:level :warning :field "glmorph"
         :msg (if (model/morph-structure word)
@@ -58,7 +58,7 @@
   "Each gloss morpheme has its morpheme's separator, and an infix's gloss
   goes with an infix."
   [_ word]
-  (let [ms (model/morph-structure word), gs (:glmorph word)]
+  (let [ms (model/morph-structure word), gs (model/glosses word)]
     (when (and ms (= (count (morph/morphemes ms)) (count gs)))
       (let [pairs (map vector gs (morph/gloss-segments ms gs))]
         (when (some (fn [[g js]] (or (nil? js) (and (not (:infix? g)) (not= (:sep (ms (first js))) (:sep g)))))
@@ -73,7 +73,7 @@
   "Every glossing abbreviation in the gloss is in the document's vocabulary."
   [v word]
   (distinct
-   (for [g (:glmorph word)
+   (for [g (model/glosses word)
          el (vocab/gloss-elements (:text g))
          :when (and (vocab/grammatical? el) (nil? (vocab/lookup v el)))]
      {:level :warning :msg (str "Unknown abbreviation " el ".") :field "glmorph"})))
@@ -88,21 +88,21 @@
 (defn- pos-count
   "A part of speech for each syntactic word."
   [_ word]
-  (let [parts (vocab/pos-parts (:pos word))
+  (let [parts (vocab/pos-parts (model/pos-text word))
         n (syntactic-words word)]
     (when (and (seq parts) (not= (count parts) n))
       [{:level :warning :field "pos"
         :msg (if (model/morph-structure word)
                (str "“" (model/word-text word) "” has " (english/counted n "syntactic word" "syntactic words")
-                    " but its part of speech “" (:pos word) "” has " (count parts) "; separate them with =.")
-               (str "The part of speech “" (:pos word) "” has clitics (=), but “" (model/word-text word)
+                    " but its part of speech “" (model/pos-text word) "” has " (count parts) "; separate them with =.")
+               (str "The part of speech “" (model/pos-text word) "” has clitics (=), but “" (model/word-text word)
                     "” has no \\morph entry saying where they are. Add a \\morph tier."))}])))
 
 (defn- unknown-pos
   "Every part of speech and subclass is one the vocabulary knows."
   [_ word]
   (distinct
-   (for [part (vocab/pos-parts (:pos word))
+   (for [part (vocab/pos-parts (model/pos-text word))
          {:keys [text entry]} (cons (:class part) (:subs part))
          :when (nil? entry)]
      {:level :warning :msg (str "Unknown part of speech “" text "”.") :field "pos"})))

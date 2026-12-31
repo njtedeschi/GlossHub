@@ -49,10 +49,10 @@
   [w before after]
   (let [text (model/word-letters w)
         n (count text)
-        runs (:fmt w)
+        runs (model/word-fmt w)
         at #(fmt/styles-at runs %)
-        opens (into {} (map (juxt :start identity) (:ruby w)))
-        closes (into {} (map (juxt :end identity) (:ruby w)))
+        opens (into {} (map (juxt :start identity) (model/word-ruby w)))
+        closes (into {} (map (juxt :end identity) (model/word-ruby w)))
         diff (fn [a b] (fmt/delims (set (remove b a))))]
     (str
      (diff (at 0) before)
@@ -71,8 +71,8 @@
   [igt]
   (let [words (:words igt)
         n (count words)
-        last-styles #(fmt/styles-at (:fmt %) (dec (count (model/word-letters %))))
-        first-styles #(fmt/styles-at (:fmt %) 0)
+        last-styles #(fmt/styles-at (model/word-fmt %) (dec (count (model/word-letters %))))
+        first-styles #(fmt/styles-at (model/word-fmt %) 0)
         ;; Styles that run on from word i to word i+1, across the space.
         carry (vec (for [i (range n)]
                      (if (< (inc i) n)
@@ -116,9 +116,10 @@
   [tier word]
   (case tier
     "translit" (chars/escape (tiers/escapes tier) (model/surface-word word "translit"))
-    "glmorph" (morph/join-segments (tiers/escapes tier) (:glmorph word))
-    "glword" (fmt/with-delimiters (str (:glword word)) (:glword-fmt word) escape-glword)
-    (chars/escape (tiers/escapes tier) (str (get word (keyword tier))))))
+    "glmorph" (morph/join-segments (tiers/escapes tier) (model/glosses word))
+    "glword" (let [[text runs] (model/glword word)] (fmt/with-delimiters (str text) runs escape-glword))
+    "pos" (chars/escape (tiers/escapes tier) (str (model/pos-text word)))
+    (chars/escape (tiers/escapes tier) (str (model/transcription word tier)))))
 
 (defn- tier-field
   "Tier `tier` of an IGT as a field: its command, then an entry per word."
