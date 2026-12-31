@@ -146,7 +146,42 @@
 ;;   :ipa, :phonemic, :phonetic   raw IPA
 ;;
 ;; `read-entry` reads an entry, for the parser and the cell editor alike;
-;; gloss.serialize/entry writes one out.
+;; gloss.serialize/entry writes one out. Everything else reads them through
+;; the readers below.
+
+(defn glosses
+  "A word's gloss morphemes, [{:text :sep :infix?}], or nil."
+  [word]
+  (:glmorph word))
+
+(defn pos-text
+  "A word's part of speech as written, or nil."
+  [word]
+  (:pos word))
+
+(defn glword
+  "A word's informal gloss: [text runs], its formatting runs in characters
+  of the text, or nil."
+  [word]
+  (when-let [text (:glword word)] [text (:glword-fmt word)]))
+
+(defn transcription
+  "A word's entry in transcription tier `t` (\"ipa\", \"phonemic\",
+  \"phonetic\"), raw IPA, or nil."
+  [word t]
+  (get word (keyword t)))
+
+(defn word-fmt
+  "The formatting runs of a word of \\text, [{:start :end :styles}] in
+  characters of its letters."
+  [word]
+  (:fmt word))
+
+(defn word-ruby
+  "The ruby readings of a word of \\text, [{:start :end :text}] in
+  characters of its letters."
+  [word]
+  (:ruby word))
 
 (defn read-entry
   "Reads an entry of tier `tier` (escapes hidden), ignoring the punctuation

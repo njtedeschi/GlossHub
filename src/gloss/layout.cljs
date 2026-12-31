@@ -106,7 +106,7 @@
                         :let [text? (= s "text"), segs (model/segs word s)]
                         :when (or text? (seq segs))]
                     [s (segs-layout segs (ranges s) (letters s) (model/prosody igt s)
-                                    (when text? (:ruby word)) (when text? (:fmt word)))]))})
+                                    (when text? (model/word-ruby word)) (when text? (model/word-fmt word)))]))})
 
 (defn igt-layout
   "Display units for an IGT: [{:words [word-layout ...]} ...]. Each word gets
