@@ -315,6 +315,30 @@
       (some #(seq (:fmt %)) words) (conj :fmt))))
 
 ;; ---------------------------------------------------------------------------
+;; Notes and sections
+
+(defn notes-under
+  "The notes written under an IGT, in order: [{:tag :groups :text}]."
+  [igt]
+  (:notes igt))
+
+(defn end-notes
+  "The notes written after \\end, in order."
+  [doc]
+  (:notes doc))
+
+(defn sections
+  "A document's sections, in order: [{:id :label :title}]."
+  [doc]
+  (:sections doc))
+
+(defn section-of
+  "The section of each IGT that is in one, by IGT id: {igt-id section}."
+  [doc]
+  (let [by-id (into {} (map (juxt :id identity) (:sections doc)))]
+    (into {} (for [igt (:igts doc) :when (:section igt)] [(:id igt) (by-id (:section igt))]))))
+
+;; ---------------------------------------------------------------------------
 ;; IGTs
 
 (defn igt-index
