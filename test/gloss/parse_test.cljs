@@ -86,7 +86,7 @@
   (testing "a single IGT's source re-parses to the same IGT"
     (let [doc (:doc (parse/parse-document fx/latin))
           igt (get-in doc [:igts 2])
-          {:keys [igts]} (parse/parse-igts (ser/igt-block igt))]
+          {{:keys [igts]} :doc} (parse/parse-igts (ser/igt-block igt))]
       (is (= (dissoc igt :id) (dissoc (first igts) :id)))
       (is (= [{:tag "manner" :groups [{:quote "ōre benignō"}] :text "Ablative of manner"}] (model/notes-under (first igts)))))))
 
@@ -594,7 +594,7 @@
 ;; An IGT's source editor
 
 (deftest what-the-igt-editor-leaves-out
-  (let [{:keys [igts diagnostics]} (parse/parse-igts (str "stray\n\\title X\n\\note {a} Before.\n\\section[s] S\n"
+  (let [{{:keys [igts]} :doc diagnostics :diagnostics} (parse/parse-igts (str "stray\n\\title X\n\\note {a} Before.\n\\section[s] S\n"
                                                           "\\igt\n\\text a\n\\end\n\\note {@1 a} After.\n"))]
     (testing "is ignored with a warning at its line"
       (is (= [["Ignored text before the first IGT." 1]

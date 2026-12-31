@@ -57,8 +57,9 @@
   "Editing IGTs as source: the source, its problems, and a preview of the
   IGTs as they will be, shown in `pdoc`, the document with them in place
   (so their notes, labels and numbers are right)."
-  [ctx label {:keys [igts] :as parsed} pdoc text]
-  (let [pctx (assoc ctx :doc pdoc :note-numbers (notes/note-numbers pdoc))]
+  [ctx label parsed pdoc text]
+  (let [pctx (assoc ctx :doc pdoc :note-numbers (notes/note-numbers pdoc))
+        igts (:igts (:doc parsed))]
     [:div.igt.editing
      [:div.igt-head [:span.label label]]
      (source-editor pctx text [:source/draft] [:source/apply] [:source/cancel]
@@ -71,7 +72,7 @@
   (let [source (get-in ctx [:ui :source])]
     (if (= (:id igt) (:igt source))
       (let [parsed (parse/parse-igts (:text source))]
-        (igt-source-editor ctx label parsed (edit/replace-igt doc (:id igt) (:igts parsed)) (:text source)))
+        (igt-source-editor ctx label parsed (edit/preview-replace doc (:id igt) (:doc parsed)) (:text source)))
       [:div.igt {:id (str "igt-" (:id igt)) :dir (model/meta-of doc :dir)}
        [:div.igt-head
         [:span.label label]
@@ -93,7 +94,7 @@
   (let [source (get-in ctx [:ui :source])]
     (when (and source (not (:igt source)) (= after (:after source)))
       (let [parsed (parse/parse-igts (:text source))]
-        (igt-source-editor ctx "New IGT" parsed (edit/insert-igts (:doc ctx) after (:igts parsed)) (:text source))))))
+        (igt-source-editor ctx "New IGT" parsed (edit/preview-insert (:doc ctx) after (:doc parsed)) (:text source))))))
 
 ;; ---------------------------------------------------------------------------
 ;; IGT cache

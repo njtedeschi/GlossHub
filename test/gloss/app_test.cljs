@@ -147,8 +147,8 @@
   (let [{:keys [diagnostics]} (parse/parse-document "\\title T\n\n\\ex\n\\tx a b\n% comment\n\\gl x\n\\wg p q r\n\\scan _ u\n\\syl ab")
         lines-by-msg (into {} (map (juxt :msg :source-line) diagnostics))]
     (is (= #{6 7 9} (set (vals lines-by-msg)))))
-  (let [{:keys [igts source-lines]} (parse/parse-igts "\\ex\n\\tx a\n\\gl XYZ")
-        d (first (check/check-igt {} (first igts)))]
+  (let [{:keys [doc source-lines]} (parse/parse-igts "\\ex\n\\tx a\n\\gl XYZ")
+        d (first (check/check-igt {} (first (:igts doc))))]
     (is (= "glmorph" (:field d)))
     (is (= 3 (get-in source-lines [(:igt d) "glmorph"])))))
 

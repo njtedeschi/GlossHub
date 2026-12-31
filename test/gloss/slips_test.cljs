@@ -39,8 +39,8 @@
   "The stage that throws on `source`, with its message, or nil."
   [source]
   (try
-    (let [{:keys [igts]} (parse/parse-igts source)
-          doc {:igts igts}]
+    (let [{:keys [doc]} (parse/parse-igts source)
+          igts (:igts doc)]
       (try
         (doall (mapcat #(check/check-igt doc %) igts))
         (let [printed (mapv ser/igt-block igts)]
