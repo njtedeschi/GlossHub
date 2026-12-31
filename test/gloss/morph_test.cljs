@@ -169,7 +169,7 @@
       (is (str/ends-with? (ser/document-source doc) "\\end\n\\note {@1 x} Text.\n"))))
   (testing "an IGT added to a section stays in it"
     (let [d (doc "\\section[a] A\n\\ex\n\\text x")
-          d2 (edit/insert-igts d 0 [{:id "new" :words []}])]
+          d2 (edit/insert-igts d 0 (:doc (parse/parse-igts "\\igt\n\\text y")))]
       (is (= ((model/section-of d2) (get-in d2 [:igts 0 :id])) ((model/section-of d2) (get-in d2 [:igts 1 :id])))))))
 
 (deftest fill-from-the-words

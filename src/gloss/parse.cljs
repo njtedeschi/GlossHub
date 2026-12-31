@@ -701,9 +701,9 @@
         ;; the version the site writes.
         {:keys [igts source-lines diagnostics]} (parse-blocks (map #(dissoc % :section) blocks)
                                                               ser/format-version)]
-    {:igts (if (and (seq loose) (seq igts))
-             (update-in igts [0 :notes] (fnil into []) loose)
-             igts)
+    {:doc {:igts (if (and (seq loose) (seq igts))
+                   (update-in igts [0 :notes] (fnil into []) loose)
+                   igts)}
      :source-lines source-lines
      :diagnostics (vec (concat stray diagnostics))}))
 
@@ -727,8 +727,10 @@
 
 (defn parse-igts
   "Parses source containing only IGT blocks (as in an IGT's source editor),
-  in the format version the site writes. Returns {:igts :source-lines
-  :diagnostics}. See `parse-document` for :source-lines."
+  in the format version the site writes. Returns {:doc :source-lines
+  :diagnostics}: a fragment of a document, holding the IGTs (and the notes
+  written under them), for the editors to put in place (gloss.edit). See
+  `parse-document` for :source-lines."
   [src]
   (chars/restore-escapes (parse-igts* src)))
 

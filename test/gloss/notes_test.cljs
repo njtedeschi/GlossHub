@@ -141,5 +141,5 @@
   (testing "an IGT's source carries its notes"
     (let [d (doc "\\ex\n\\text a b\n\\note {a} One")
           igt (first (:igts d))
-          [again] (:igts (parse/parse-igts (ser/igt-block igt)))]
+          [again] (:igts (:doc (parse/parse-igts (ser/igt-block igt))))]
       (is (= (model/notes-under igt) (model/notes-under again))))))

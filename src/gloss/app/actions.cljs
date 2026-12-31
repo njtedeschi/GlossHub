@@ -195,11 +195,11 @@
     :source/cancel (assoc s :ui {})
     :source/goto (do (select-source-line! arg) s)
     :source/apply (let [{:keys [igt after text]} (get-in s [:ui :source])
-                        {:keys [igts]} (parse/parse-igts text)
+                        fragment (:doc (parse/parse-igts text))
                         doc (state/current-doc s)]
                     (apply-source s (if igt
-                                      (edit/replace-igt doc igt igts)
-                                      (edit/insert-igts doc after igts))))
+                                      (edit/replace-igt doc igt fragment)
+                                      (edit/insert-igts doc after fragment))))
 
     :doc/source (assoc s :ui {:doc-source (ser/document-source (state/current-doc s))})
     :mode/set (assoc s :mode arg :ui {})
@@ -253,7 +253,8 @@
     :example/reset (update s :example-drafts dissoc arg)
     :doc-source/draft (assoc-in s [:ui :doc-source] (target-value e))
     :doc-source/fill (update-in s [:ui :doc-source] parse/fill-tier arg)
-    :doc-source/apply (apply-source s (:doc (parse/parse-document (get-in s [:ui :doc-source]))))
+    :doc-source/apply (apply-source s (edit/replace-document (state/current-doc s)
+                                                             (:doc (parse/parse-document (get-in s [:ui :doc-source])))))
     :doc/new (add-doc s (:doc (parse/parse-document samples/blank)) :edit)
     ;; Deleting a text of one's own, or discarding one's edits to a published
     ;; text, takes two clicks: the first arms the button.
