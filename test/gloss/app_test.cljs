@@ -90,7 +90,7 @@
 (deftest undo-and-redo
   (with-redefs [state/library fx/library]
   (let [s0 {:route {:page :text :slug "latin"} :overrides {} :docs {} :view {}}
-        wg #(get-in (state/current-doc %) [:igts 0 :words 0 :glword])
+        wg #(first (model/glword (get-in (state/current-doc %) [:igts 0 :words 0])))
         s1 (edit-glword s0 "A")
         s2 (edit-glword s1 "B")]
     (is (= ["the sailor" "A" "B"] (map wg [s0 s1 s2])))
@@ -326,7 +326,7 @@
         editing (fn [s] (get-in s [:ui :editing]))
         key (fn [s k & mods] (actions/handle s (apply key-event k (atom false) mods) [:edit/key]))
         start (fn [i w v] (-> s (actions/handle nil [:edit/start (cell i w)]) (actions/handle (typed v) [:edit/draft])))
-        glword (fn [s i w] (get-in (state/current-doc s) [:igts i :words w :glword]))]
+        glword (fn [s i w] (first (model/glword (get-in (state/current-doc s) [:igts i :words w]))))]
     (testing "Enter commits; Shift+Enter doesn't"
       (let [s2 (key (start 0 0 "new") "Enter")]
         (is (nil? (editing s2)))

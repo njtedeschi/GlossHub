@@ -21,19 +21,19 @@
     (testing "a hyphen in the text is part of the word"
       (is (= ["well-known"] (map :text (model/segs (nth words 4) "text")))))
     (is (= "," (:post (first words))))
-    (is (= [{:start 0 :end 5 :styles #{:italic}}] (:fmt (second words))))
-    (is (nil? (:fmt (nth words 2)))))
+    (is (= [{:start 0 :end 5 :styles #{:italic}}] (model/word-fmt (second words))))
+    (is (nil? (model/word-fmt (nth words 2)))))
   (testing "links"
     (let [{:keys [words diagnostics]} (text/parse-tier "[a b](https://x.org/a?b=1) c [d](#e).")]
       (is (empty? diagnostics))
-      (is (= ["https://x.org/a?b=1" "https://x.org/a?b=1" nil "#e"] (map :link words)))
+      (is (= ["https://x.org/a?b=1" "https://x.org/a?b=1" nil "#e"] (map (model/links {:words words}) (range 4))))
       (is (= "." (:post (nth words 3))))))
   (testing "free-standing markup attaches to its word"
     (let [{:keys [words diagnostics]} (text/parse-tier "[ puer-ī rīd-ent ](u) — x")]
       (is (empty? diagnostics))
       (is (= 3 (count words)))
       (is (= " —" (:post (second words))))
-      (is (= ["u" "u" nil] (map :link words)))))
+      (is (= ["u" "u" nil] (map (model/links {:words words}) (range 3))))))
   (testing "problems are reported, not fatal"
     (is (= 1 (count (:diagnostics (text/parse-tier "a](x) b")))))
     (is (= 1 (count (:diagnostics (text/parse-tier "[a b")))))
@@ -64,7 +64,7 @@
     (is (= 5 (count (:igts doc))))
     (is (= 4 (count (model/meta-of doc :colors))))
     (is (= {"coord" 1 "abl-abs" 2 "manner" 3 "pairs" 4 "wine" 5} (notes/note-numbers doc)))
-    (is (= "N=Conj" (get-in doc [:igts 1 :words 2 :pos])))
+    (is (= "N=Conj" (model/pos-text (get-in doc [:igts 1 :words 2]))))
     (let [l (first (:igts doc))]
       (is (= "1" (:label l)))
       (is (= 15 (count (get-in l [:prosody "text" :syllables]))))
@@ -94,7 +94,7 @@
   (let [{:keys [doc]} (parse/parse-document
                        "\\ex\n\\tx a bc d e\n\\morph a b=c d e\n\\pos noun Pro=conj VERB.transitive det.q")]
     (is (empty? (check/check-doc doc)))
-    (is (= "VERB.transitive" (get-in doc [:igts 0 :words 2 :pos]))))
+    (is (= "VERB.transitive" (model/pos-text (get-in doc [:igts 0 :words 2])))))
   (let [{:keys [doc]} (parse/parse-document "\\ex\n\\tx a bc\n\\morph a b=c\n\\pos Nn V")]
     (is (= ["Unknown part of speech “Nn”."
             "“bc” has 2 syntactic words but its part of speech “V” has 1; separate them with =."]
@@ -103,7 +103,7 @@
 (deftest robustness
   (testing "gloss count mismatches are kept and flagged"
     (let [{:keys [doc]} (parse/parse-document "\\ex\n\\tx puer-ōs\n\\gl boy-ACC-PL")]
-      (is (= 3 (count (get-in doc [:igts 0 :words 0 :glmorph]))))
+      (is (= 3 (count (model/glosses (get-in doc [:igts 0 :words 0])))))
       (is (= 1 (count (check/check-doc doc))))))
   (testing "word count mismatches are reported"
     (let [{:keys [diagnostics]} (parse/parse-document "\\ex\n\\tx a b\n\\gl x")]
@@ -114,8 +114,8 @@
           igt (first (:igts doc))]
       (is (= 1 (count (errors diagnostics))))
       (is (nil? (model/prosody igt "text")))
-      (is (= "lū-na" (get-in igt [:raw "syl" :text])))
-      (is (= 2 (count (:raw igt))))
+      (is (= "lū-na" (get-in (model/raw igt) ["syl" :text])))
+      (is (= 2 (count (model/raw igt))))
       (is (= 1 (count (check/check-igt doc igt))) "listed once afterwards, though \\scan and \\syl are both kept")
       (is (= [3] (map :source-line (check/problems (parse/parse-document src))))
           "and once in all, with the parser's problems, at the \\syl")
@@ -126,7 +126,7 @@
   (testing "continuation lines, comments, implicit blocks"
     (let [{:keys [doc]} (parse/parse-document "% comment\n\\tx a b\n\\ft one\n two\n\\tx c")]
       (is (= 2 (count (:igts doc))))
-      (is (= "one\ntwo" (get-in doc [:igts 0 :free])))))
+      (is (= "one\ntwo" (model/free (get-in doc [:igts 0]))))))
   (testing "unknown abbreviations are flagged, document ones are not"
     (let [{:keys [doc]} (parse/parse-document "\\abbr FOO custom\n\\ex\n\\tx a b\n\\gl FOO BAR")]
       (is (= ["Unknown abbreviation BAR."] (map :msg (check/check-doc doc))))))
@@ -139,8 +139,8 @@
               ["This IGT already has \\ft; this one is dropped." 10]]
              (map (juxt :msg :source-line) diagnostics)))
       (is (every? #(= :error (:level %)) diagnostics))
-      (is (= "x" (get-in doc [:igts 0 :words 0 :glmorph 0 :text])))
-      (is (= "one" (get-in doc [:igts 0 :free])))
+      (is (= "x" (:text (first (model/glosses (get-in doc [:igts 0 :words 0]))))))
+      (is (= "one" (model/free (get-in doc [:igts 0]))))
       (is (= 2 (count (get-in doc [:igts 0 :notes])))))))
 
 (deftest edits
@@ -148,7 +148,7 @@
         id (get-in doc [:igts 0 :id])
         doc2 (edit/set-entry doc id 2 "glmorph" " boy-NOM.PL.X ")]
     (is (= [{:text "boy"} {:text "NOM.PL.X" :sep "-"}]
-           (get-in doc2 [:igts 0 :words 2 :glmorph])))
+           (model/glosses (get-in doc2 [:igts 0 :words 2]))))
     (is (= ["Unknown abbreviation X."] (map :msg (check/check-doc doc2))))))
 
 (deftest hebrew
@@ -157,18 +157,18 @@
     (is (empty? diagnostics))
     (is (empty? (check/check-doc doc)))
     (is (= "rtl" (model/meta-of doc :dir)))
-    (is (= [3] (:breaks l1)))
+    (is (= [3] (model/breaks l1)))
     (is (= "־" (get-in l2 [:words 2 :post])))
     (testing "the text and the transliteration each have their \\morph tier"
       (is (= ["בְּ" "בֵית" "וֹ"] (map :text (model/segs (get-in l1 [:words 3]) "text"))))
       (is (= ["be" "vet" "o"] (map :text (model/segs (get-in l1 [:words 3]) "translit"))))
       (is (= [nil true nil] (map :stem? (model/segs (get-in l1 [:words 3]) "translit"))))
       (is (every? #(nil? (:stem? %)) (model/segs (get-in l1 [:words 3]) "text"))))
-    (is (= "in his house" (get-in l1 [:words 3 :glword])))
-    (is (nil? (get-in l2 [:words 2 :glword])))
-    (is (= [false false false false true] (map #(boolean (seq (:fmt %))) (:words l2))))
+    (is (= "in his house" (first (model/glword (get-in l1 [:words 3])))))
+    (is (nil? (model/glword (get-in l2 [:words 2]))))
+    (is (= [false false false false true] (map #(boolean (seq (model/word-fmt %))) (:words l2))))
     (is (= {"yeled" 1 "sefer" 2} (notes/note-numbers doc)))
-    (is (= [4] (:breaks l2)))))
+    (is (= [4] (model/breaks l2)))))
 
 (deftest sublines-and-stems-edit
   (let [doc (:doc (parse/parse-document fx/hebrew))
@@ -182,7 +182,7 @@
       (is (every? #(= :error (:level %)) (check/check-doc doc3)))
       (is (some #(re-find #"doesn't spell the word" (:msg %)) (check/check-doc doc3))))
     (is (empty? (:diagnostics (parse/parse-document "\\tx a + + b +"))))
-    (is (= [1] (:breaks (first (:igts (:doc (parse/parse-document "\\tx + a + + b +"))))))))
+    (is (= [1] (model/breaks (first (:igts (:doc (parse/parse-document "\\tx + a + + b +"))))))))
   (testing "\\morph and \\morph[translit] must agree"
     (let [{:keys [doc]} (parse/parse-document "\\tx ab\n\\morph a-b\n\\tl ab\n\\morph[translit] ab")]
       (is (= 1 (count (check/check-doc doc)))))))
@@ -204,7 +204,7 @@
     (is (empty? (check/check-doc doc)))
     (is (= ["白" "い"] (map :text (model/segs (nth words 2) "text"))))
     (is (= "。" (:post (nth words 5))))
-    (is (= [{:start 0 :end 1 :text "あお"} {:start 1 :end 2 :text "ぞら"}] (:ruby (first words))))
+    (is (= [{:start 0 :end 1 :text "あお"} {:start 1 :end 2 :text "ぞら"}] (model/word-ruby (first words))))
     (is (contains? (model/doc-features doc) :ruby)))
   (is (= 1 (count (:diagnostics (parse/parse-document "\\tx {雲|くも り"))))))
 
@@ -214,7 +214,7 @@
         {:keys [doc diagnostics]} (parse/parse-document src)]
     (is (empty? diagnostics))
     (is (empty? (check/check-doc doc)))
-    (is (= ["come_out" "INF"] (map :text (get-in doc [:igts 0 :words 0 :glmorph]))))
+    (is (= ["come_out" "INF"] (map :text (model/glosses (get-in doc [:igts 0 :words 0])))))
     (is (str/includes? (ser/document-source doc) "\\glmorph come_out-INF\n"))))
 
 (deftest a-gloss-starting-with-a-separator-is-reserved
@@ -223,7 +223,7 @@
     (is (= ["A gloss can't start with “-” (“-FUT”): that is reserved for a word written apart from the word it belongs to. Write \\- for a literal “-”."
             "A gloss can't start with “=” (“=and”): that is reserved for a word written apart from the word it belongs to. Write \\= for a literal “=”."]
            (map :msg diagnostics)))
-    (is (= ["-FUT" "=and" "-" "x"] (map #(:text (first (:glmorph %))) (get-in doc [:igts 0 :words]))))
+    (is (= ["-FUT" "=and" "-" "x"] (map #(:text (first (model/glosses %))) (get-in doc [:igts 0 :words]))))
     (is (str/includes? (ser/document-source doc) "\\glmorph \\-FUT \\=and \\- x\n")))
   (testing "escaped, it is a literal separator"
     (is (empty? (:diagnostics (parse/parse-document "\\igt\n\\text a\n\\glmorph \\-FUT"))))))
@@ -352,14 +352,14 @@
   (let [{:keys [doc]} (parse/parse-document "\\tx a, b.\n\\gl x, {y z}.\n\\wg ¿p? q!\n\\tl r, s\n\\pos N, V.")
         [a b] (get-in doc [:igts 0 :words])]
     (is (= "," (:post a)))
-    (is (= "x" (get-in a [:glmorph 0 :text])))
-    (is (= "y z" (get-in b [:glmorph 0 :text])))
-    (is (= ["p" "q"] [(:glword a) (:glword b)]))
-    (is (= "r" (get-in a [:surfaces "translit" :segs 0 :text])))
-    (is (= ["N" "V"] [(:pos a) (:pos b)])))
+    (is (= "x" (:text (first (model/glosses a)))))
+    (is (= "y z" (:text (first (model/glosses b)))))
+    (is (= ["p" "q"] (map (comp first model/glword) [a b])))
+    (is (= "r" (:text (first (model/segs a "translit")))))
+    (is (= ["N" "V"] (map model/pos-text [a b]))))
   (let [doc (:doc (parse/parse-document fx/japanese))
         id (get-in doc [:igts 0 :id])]
-    (is (= "float" (:glword (get-in (edit/set-entry doc id 5 "glword" "float.") [:igts 0 :words 5])))))
+    (is (= "float" (first (model/glword (get-in (edit/set-entry doc id 5 "glword" "float.") [:igts 0 :words 5]))))))
   (testing "grammatical only needs glossing abbreviations"
     (is (not ((model/doc-features (:doc (parse/parse-document "\\tx a b\n\\gl cloud float"))) :gram)))))
 
@@ -470,14 +470,14 @@
       (is (= "(" (:pre (word "\\ex\n\\text (a"))))
       (is (= [{:text "(a"}] (model/segs (word "\\ex\n\\text \\(a") "text")))
       (is (= [{:text "a_b"}] (model/segs (word "\\ex\n\\text a\\_b") "text")))
-      (is (= [{:text "x"} {:text "1>3" :sep "-"}] (:glmorph (word "\\ex\n\\text a-b\n\\glmorph x-1>3"))))
-      (is (= [{:text "x-y"}] (:glmorph (word "\\ex\n\\text a\n\\glmorph x\\-y"))))
-      (is (= "{set}" (:glword (word "\\ex\n\\text a\n\\glword \\{set\\}"))))
+      (is (= [{:text "x"} {:text "1>3" :sep "-"}] (model/glosses (word "\\ex\n\\text a-b\n\\glmorph x-1>3"))))
+      (is (= [{:text "x-y"}] (model/glosses (word "\\ex\n\\text a\n\\glmorph x\\-y"))))
+      (is (= "{set}" (first (model/glword (word "\\ex\n\\text a\n\\glword \\{set\\}")))))
       (is (= "a\\b" (apply str (map :text (model/segs (word "\\ex\n\\text a\\\\b") "text"))))))
     (testing "a backslash before a letter is kept (and flagged)"
       (is (= [{:text "a\\b"}] (model/segs (word "\\ex\n\\text a\\b") "text"))))
     (testing "prose is taken as written"
-      (is (= "a \\- b" (get-in (parse "\\ex\n\\text a\n\\ft a \\- b") [:igts 0 :free]))))
+      (is (= "a \\- b" (model/free (get-in (parse "\\ex\n\\text a\n\\ft a \\- b") [:igts 0])))))
     (testing "escaped characters are written back escaped"
       (let [src (ser/document-source (parse "\\ex\n\\text well\\-known \\*wódr̥ \\(a b\\.\n\\glmorph x\\-y z w v\n\\glword {a b} \\{c\\} d e"))]
         (is (str/includes? src "\\text well-known \\*wódr̥ \\(a b\\."))
@@ -495,9 +495,9 @@
     (is (empty? diagnostics))
     (is (empty? (check/check-doc doc)))
     (testing "raw IPA, kept whole, every character as written"
-      (is (= "huru-ike" (:phonemic w0)))
-      (is (= "ˈɸɯ.ɾɯ|ike" (:phonetic w0))))
-    (is (= "ja" (:phonemic w1)))
+      (is (= "huru-ike" (model/transcription w0 "phonemic")))
+      (is (= "ˈɸɯ.ɾɯ|ike" (model/transcription w0 "phonetic"))))
+    (is (= "ja" (model/transcription w1 "phonemic")))
     (is (= #{:phonemic :phonetic} (set (filter #{:phonemic :phonetic :ipa} (model/doc-features doc)))))
     (is (= ["text" "phonemic" "phonetic"] (model/present-rows doc nil)))
     (is (= (model/without-ids doc) (model/without-ids (:doc (parse/parse-document (ser/document-source doc)))))))
@@ -512,7 +512,7 @@
     (let [doc (:doc (parse/parse-document "\\text furuike"))
           id (get-in doc [:igts 0 :id])]
       (is (= "huru-ike"
-             (get-in (edit/set-entry doc id 0 "phonemic" " huru-ike ") [:igts 0 :words 0 :phonemic]))))))
+             (model/transcription (get-in (edit/set-entry doc id 0 "phonemic" " huru-ike ") [:igts 0 :words 0]) "phonemic"))))))
 
 (deftest row-order
   (let [doc (:doc (parse/parse-document fx/hebrew))]
@@ -526,7 +526,7 @@
     (is (= ["Formatting opened in this line isn't closed in it; it is closed at the line's end."]
            (map :msg diagnostics)))
     (is (= [[false true true] [true true false]]
-           (for [l (:igts doc)] (map #(boolean (seq (:fmt %))) (:words l)))))
+           (for [l (:igts doc)] (map #(boolean (seq (model/word-fmt %))) (:words l)))))
     (testing "written back closed in its line"
       (is (str/includes? (ser/document-source doc) "\\text a **b c**\n")))))
 

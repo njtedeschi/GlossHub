@@ -25,7 +25,7 @@
 
 (deftest doubled-delimiters-in-an-informal-gloss
   (let [doc (parsed "\\igt\n\\text a b c\n\\glword a\\=\\=b x\\~\\~y 1\\+\\+\n")]
-    (is (= ["a==b" "x~~y" "1++"] (map :glword (get-in doc [:igts 0 :words]))))
+    (is (= ["a==b" "x~~y" "1++"] (map (comp first model/glword) (get-in doc [:igts 0 :words]))))
     (is (str/includes? (written doc) "\\glword a\\=\\=b x\\~\\~y 1\\+\\+"))
     (is (reads-back? doc)))
   (testing "a single one is no delimiter, and is written as it is"
@@ -102,6 +102,6 @@
 
 (deftest reserved-characters-in-a-reading
   (let [doc (parsed "\\igt\n\\text {學|a\\|b\\}c}\n")]
-    (is (= "a|b}c" (get-in doc [:igts 0 :words 0 :ruby 0 :text])))
+    (is (= "a|b}c" (:text (first (model/word-ruby (get-in doc [:igts 0 :words 0]))))))
     (is (str/includes? (written doc) "\\text {學|a\\|b\\}c}"))
     (is (reads-back? doc))))
