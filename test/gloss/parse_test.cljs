@@ -60,9 +60,9 @@
   (let [{:keys [doc diagnostics]} (parse/parse-document fx/latin)]
     (is (empty? diagnostics))
     (is (empty? (check/check-doc doc)))
-    (is (= "Latin sentences" (:title doc)))
+    (is (= "Latin sentences" (model/meta-of doc :title)))
     (is (= 5 (count (:igts doc))))
-    (is (= 4 (count (:colors doc))))
+    (is (= 4 (count (model/meta-of doc :colors))))
     (is (= {"coord" 1 "abl-abs" 2 "manner" 3 "pairs" 4 "wine" 5} (notes/note-numbers doc)))
     (is (= "N=Conj" (get-in doc [:igts 1 :words 2 :pos])))
     (let [l (first (:igts doc))]
@@ -156,7 +156,7 @@
         [l1 l2] (:igts doc)]
     (is (empty? diagnostics))
     (is (empty? (check/check-doc doc)))
-    (is (= "rtl" (:dir doc)))
+    (is (= "rtl" (model/meta-of doc :dir)))
     (is (= [3] (:breaks l1)))
     (is (= "־" (get-in l2 [:words 2 :post])))
     (testing "the text and the transliteration each have their \\morph tier"
@@ -247,7 +247,7 @@
       (is (= ["\\rowname isn't supported yet. It is kept as written but not shown."
               "\\row isn't supported yet. It is kept as written but not shown."]
              (map :msg diagnostics)))
-      (is (= [{:command "rowname" :opt "ja" :text "Japanese"}] (:unsupported doc)))
+      (is (= [{:command "rowname" :opt "ja" :text "Japanese"}] (model/meta-of doc :unsupported)))
       (is (= [{:command "row" :opt "ja" :text "{学|がく} \\-せい"}] (get-in doc [:igts 0 :unsupported])))
       (is (= #{:ruby :free} (model/doc-features doc))))
     (testing "and written back out"
@@ -441,7 +441,7 @@
       (is (re-find #"\\order text glword glmorph" src))
       (is (re-find #"\\text a\n\\text\[translit\] b\n\\text\[phonemic\] e\n\\glmorph c\n\\glword d" src))))
   (testing "\\order names a row by its tier's command or by any of its names, and is written with the commands"
-    (let [order #(:order (:doc (parse/parse-document (str "\\order " % "\n\\text a"))))]
+    (let [order #(model/meta-of (:doc (parse/parse-document (str "\\order " % "\n\\text a"))) :order)]
       (is (= ["glword" "glmorph"] (order "wg glmorph")))
       (is (= ["translit" "translit" "translit" "translit"] (order "text[translit] TEXT[Translit] text[tl] tl")))
       (is (= ["ipa" "phonemic" "phonetic" "ipa" "phonemic" "phonetic"]
@@ -557,7 +557,7 @@
       "pointing at the \\igt line"))
 
 (deftest a-text-without-a-title
-  (is (= "Untitled" (:title (:doc (parse/parse-document "\\igt\n\\text a\n"))))))
+  (is (= "Untitled" (model/meta-of (:doc (parse/parse-document "\\igt\n\\text a\n")) :title))))
 
 ;; ---------------------------------------------------------------------------
 ;; The header
@@ -572,7 +572,7 @@
             "\\abbr needs an abbreviation and its meaning: FOO"
             "\\color needs an abbreviation and a color: NOM"]
            (map first (msgs "\\dir sideways\n\\abbr FOO\n\\color NOM\n\\igt\n\\text a\n"))))
-    (is (= {:tag "NOM" :color "#929084"} (first (:colors (doc "\\color NOM #929084\n")))))))
+    (is (= {:tag "NOM" :color "#929084"} (first (model/meta-of (doc "\\color NOM #929084\n") :colors))))))
 
 (deftest blank-options-are-no-options
   (let [{:keys [doc diagnostics]} (parse/parse-document

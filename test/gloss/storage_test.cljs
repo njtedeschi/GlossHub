@@ -6,6 +6,7 @@
             [clojure.string :as str]
             [gloss.app.state :as state]
             [gloss.app.storage :as storage]
+            [gloss.model :as model]
             [gloss.parse :as parse]))
 
 (defn- with-storage
@@ -69,7 +70,7 @@
                                :view {:ruby "yes" :gloss :none}
                                :override-bases []}))]
     (is (= ["d1"] (keys (:docs s))) "only texts")
-    (is (= "Mine" (get-in s [:docs "d1" :title])))
+    (is (= "Mine" (model/meta-of (get-in s [:docs "d1"]) :title)))
     (is (= [true :none] ((juxt :ruby :gloss) (:view s))) "a setting of the wrong kind is the default")
     (is (= {} (:override-bases s)))
     (is (= {} (:ui s)))
@@ -90,7 +91,7 @@
       (is (empty? (stored)) "not yet: changes in quick succession are written once")
       (storage/flush!)
       (is (= ["d1"] (:order (reader/read-string (get (stored) storage/storage-key)))) "the latest")
-      (is (= "Mine" (get-in (storage/load-saved) [:docs "d1" :title])))
+      (is (= "Mine" (model/meta-of (get-in (storage/load-saved) [:docs "d1"]) :title)))
       (storage/flush!)
       (is (= 1 (count (stored))) "nothing more to write"))))
 

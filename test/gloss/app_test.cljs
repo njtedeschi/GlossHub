@@ -31,7 +31,7 @@
     (is (empty? (:overrides s2)))
     (is (= "translit" (first (get-in s2 [:view :row-orders "hebrew"]))))
     (let [s3 (actions/handle s2 nil [:row-order/save-doc])]
-      (is (= "translit" (first (:order (get-in s3 [:overrides "hebrew"])))))
+      (is (= "translit" (first (model/meta-of (get-in s3 [:overrides "hebrew"]) :order))))
       (is (nil? (get-in s3 [:view :row-orders "hebrew"])))))))
 
 (deftest editing-a-published-text-starts-a-local-version
@@ -42,10 +42,10 @@
         s2 (-> s
                (actions/handle nil [:edit/start target])
                (actions/handle nil [:edit/commit]))]
-    (is (= "Latin sentences" (:title published)))
+    (is (= "Latin sentences" (model/meta-of published :title)))
     (is (contains? (:overrides s2) "latin"))
     (is (= (:igts published) (:igts (state/current-doc s2))))
-    (is (= "Latin sentences" (get-in @state/library [0 :doc :title]))))))
+    (is (= "Latin sentences" (model/meta-of (get-in @state/library [0 :doc]) :title))))))
 
 (deftest applying-an-unchanged-source-is-no-edit
   (with-redefs [state/library fx/library]
@@ -63,7 +63,7 @@
                      (actions/handle nil [:doc/source])
                      (draft #(str/replace % "\\title Latin sentences" "\\title Renamed"))
                      (actions/handle nil [:doc-source/apply]))]
-          (is (= "Renamed" (:title (state/current-doc s2))))
+          (is (= "Renamed" (model/meta-of (state/current-doc s2) :title)))
           (is (contains? (:overrides s2) "latin")))))))
 
 (deftest bundled-texts-parse-cleanly
@@ -72,10 +72,10 @@
             :let [{:keys [doc] :as parsed} (parse/parse-document source)]]
       (is (seq (:igts doc)) slug)
       (is (empty? (check/problems parsed)) slug)
-      (is (not (clojure.string/blank? (:about doc))) slug)))
+      (is (not (clojure.string/blank? (model/meta-of doc :about))) slug)))
   (testing "the template for a new text"
     (let [{:keys [doc] :as parsed} (parse/parse-document samples/blank)]
-      (is (= "Untitled" (:title doc)))
+      (is (= "Untitled" (model/meta-of doc :title)))
       (is (empty? (:igts doc)))
       (is (empty? (check/problems parsed))))))
 
@@ -239,11 +239,11 @@
       (testing "one file: a header, then each text after its line"
         (is (re-find #"^% GlossHub export, 2026-10-19: 2 texts\." text))
         (is (= [["own" "d1"] ["edited" "latin"]] (map (juxt :kind :key) parts)))
-        (is (= "Mine" (:title (:doc (parse/parse-document (:source (first parts))))))))
+        (is (= "Mine" (model/meta-of (:doc (parse/parse-document (:source (first parts)))) :title))))
       (testing "importing it into an empty browser brings everything back"
         (let [s2 (actions/import-export {:docs {} :order [] :overrides {}} parts)]
           (is (= ["d1"] (:order s2)))
-          (is (= "Mine" (get-in s2 [:docs "d1" :title])))
+          (is (= "Mine" (model/meta-of (get-in s2 [:docs "d1"]) :title)))
           (is (contains? (:overrides s2) "latin"))
           (is (= 2 (get-in s2 [:status :imported])))))
       (testing "a text already there under its id isn't added twice; a different one is kept beside it"
@@ -317,8 +317,8 @@
     (testing "and is written back to its own place"
       (is (= "Two" (get-in (state/current-doc (edit s {:igt (igt-id s 0) :row "ft"} "Two")) [:igts 0 :free])))
       (is (= "Note B." (get-in (state/current-doc (edit s {:row "note" :note "n"} "Note B.")) [:igts 0 :notes 0 :text])))
-      (is (= "Yours" (:title (state/current-doc (edit s {:row "title"} "  Yours ")))))
-      (is (= "Untitled" (:title (state/current-doc (edit s {:row "title"} " "))))))))
+      (is (= "Yours" (model/meta-of (state/current-doc (edit s {:row "title"} "  Yours ")) :title)))
+      (is (= "Untitled" (model/meta-of (state/current-doc (edit s {:row "title"} " ")) :title))))))
 
 (deftest keys-while-editing-a-cell
   (let [s (mine)
@@ -403,7 +403,7 @@
     (let [source (str/replace fx/latin "\\title Latin sentences" "\\title My Latin")
           s {:docs {} :order [] :overrides {"latin" (:doc (parse/parse-document fx/latin))} :override-bases {}}
           s2 (actions/import-export s [{:kind "edited" :key "latin" :source source}])]
-      (is (= "My Latin" (get-in s2 [:overrides "latin" :title])))
+      (is (= "My Latin" (model/meta-of (get-in s2 [:overrides "latin"]) :title)))
       (is (= (state/published-version "latin") (get-in s2 [:override-bases "latin"]))
           "and counts as made from the published version as it is now")
       (is (empty? (:docs s2)) "not added as a text of the reader's own"))))
@@ -414,7 +414,7 @@
       (let [s2 (actions/handle s nil [:doc/duplicate nil])
             id (second (:order s2))]
         (is (= 2 (count (:order s2))))
-        (is (= "Mine (copy)" (get-in s2 [:docs id :title])))
+        (is (= "Mine (copy)" (model/meta-of (get-in s2 [:docs id]) :title)))
         (is (= :read (:pending-mode s2)))))
     (testing "a note's highlight toggles"
       (let [on (actions/handle s nil [:note/highlight "n"])]
