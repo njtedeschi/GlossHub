@@ -39,7 +39,7 @@
 (defn- join-words
   "Joins \\text's words, with `+` where a subline starts."
   [igt words]
-  (let [breaks (set (:breaks igt))]
+  (let [breaks (set (model/breaks igt))]
     (str/join " " (map-indexed (fn [i w] (if (breaks i) (str "+ " w) w)) words))))
 
 (defn- word-source
@@ -70,6 +70,7 @@
   links and ruby readings, and `+` where a subline starts."
   [igt]
   (let [words (:words igt)
+        links (model/links igt)
         n (count words)
         last-styles #(fmt/styles-at (model/word-fmt %) (dec (count (model/word-letters %))))
         first-styles #(fmt/styles-at (model/word-fmt %) 0)
@@ -81,9 +82,9 @@
     (join-words
      igt
      (for [[i w] (map-indexed vector words)
-           :let [link (:link w)
-                 link-start? (and link (not= link (:link (get words (dec i)))))
-                 link-end? (and link (not= link (:link (get words (inc i)))))
+           :let [link (links i)
+                 link-start? (and link (not= link (links (dec i))))
+                 link-end? (and link (not= link (links (inc i))))
                  ;; Delimiters at the word's edges go inside its punctuation.
                  core (word-source w (if (pos? i) (carry (dec i)) #{}) (carry i))]]
        (str (when link-start? "[")
@@ -204,11 +205,11 @@
                   (concat (when-let [es (morph-entries igt arg)]
                             [(str "\\" (model/segmentation-tier "morph" arg) " " (str/join " " es))])
                           (let [k (model/segmentation-tier "syl" arg)]
-                            (when-let [v (or (get-in igt [:raw k :text]) (syllables igt arg))]
+                            (when-let [v (or (get-in (model/raw igt) [k :text]) (syllables igt arg))]
                               [(str "\\" k " " v)]))))
     :entries (when (has arg) [(tier-field igt arg)])
     :unsupported (map unsupported-field (:unsupported igt))
-    :ft (when-not (str/blank? (:free igt)) [(str "\\ft " (prose (:free igt)))])))
+    :ft (when-not (str/blank? (model/free igt)) [(str "\\ft " (prose (model/free igt)))])))
 
 (defn igt-block
   "The source block for one IGT, with the notes written under it: \\scan
@@ -221,7 +222,7 @@
      "\n"
      (concat
       [(str "\\igt" (when (:label igt) (str " " (:label igt))))]
-      (if-let [r (get-in igt [:raw "scan"])]
+      (if-let [r (get (model/raw igt) "scan")]
         [(str "\\scan " (:text r))]
         (scan-of (some #(model/prosody igt %) model/surfaces)))
       (mapcat #(block-lines igt has %) written-order)
@@ -241,7 +242,7 @@
                            (for [t (str/split v #" ")] {:text t :span (inc (count (re-seq #"‿" t)))})]]))
       :entries (when (has arg) [[(tiers/command arg) (cells (map #(entry arg %) words))]])
       :unsupported nil
-      :ft (when-not (str/blank? (:free igt)) [["ft" [{:text (:free igt) :span (count words)}]]]))))
+      :ft (when-not (str/blank? (model/free igt)) [["ft" [{:text (model/free igt) :span (count words)}]]]))))
 
 (defn igt-grid
   "An IGT's tiers as its source writes them (`written-order`), word by word,
