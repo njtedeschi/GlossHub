@@ -5,7 +5,8 @@
             [gloss.chars :as chars]
             [gloss.model :as model]
             [gloss.morph :as morph]
-            [gloss.notes :as notes]))
+            [gloss.notes :as notes]
+            [gloss.parse :as parse]))
 
 (defn set-meta
   "Sets `k` in the document's metadata to `v` (see gloss.model/meta-of)."
@@ -37,8 +38,8 @@
               (fn [word]
                 (if (= tier "translit")
                   (set-translit word text)
-                  (let [[fields] (model/read-entry tier (chars/hide-escapes text))]
-                    (model/put-fields word (chars/restore-escapes fields)))))))
+                  (let [[fields] (parse/read-entry tier (chars/hide-escapes text))]
+                    (parse/put-fields word (chars/restore-escapes fields)))))))
 
 (defn set-free
   "Sets an IGT's free translation."
