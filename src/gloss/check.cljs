@@ -22,7 +22,7 @@
   "The problems found dividing the word with each surface's \\morph entry."
   [_ word]
   (for [s model/divisible
-        {:keys [level msg]} (get-in word [:surfaces s :morph-problems])]
+        {:keys [level msg]} (model/morph-problems word s)]
     {:level level :msg msg :field (model/seg-key "morph" s)}))
 
 (defn- surface-agreement
