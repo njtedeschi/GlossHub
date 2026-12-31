@@ -27,7 +27,9 @@ async function start() {
     throw new Error('public/js/main.js is missing: build the site first (clj -M:release).');
   }
   const server = await serve();
-  const browser = await chromium.launch();
+  // CHROMIUM_PATH runs the tests with a Chromium installed apart from
+  // Playwright's own (as in some containers); by default, Playwright's.
+  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
   const base = `http://127.0.0.1:${server.address().port}/`;
   return {
     base,
