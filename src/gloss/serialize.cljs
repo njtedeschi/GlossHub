@@ -11,6 +11,16 @@
             [gloss.notes :as notes]
             [gloss.tiers :as tiers]))
 
+(def format-version
+  "The version of the input format this site writes, declared in a text's
+  header as `\\glosshubformat 2` (a text without the line is version 1).
+  It changes only when something already in the format changes meaning or
+  stops being written; additions don't need a new version (docs/format.md
+  §2). Version 2 writes the text tiers as \\text[translit] and the like,
+  and starts each IGT with \\igt; the site reads version 1 too, and flags
+  its commands only in a text of version 2."
+  2)
+
 (defn- escape-glword
   "A \\glword entry's plain text written out: backslashes before grouping
   braces and the formatting delimiters, and edge punctuation (as
@@ -268,7 +278,7 @@
         position (into {} (map-indexed (fn [i s] [(:id s) i]) sections))
         m #(model/meta-of doc %)
         header (concat
-                [(str "\\glosshubformat " model/format-version)
+                [(str "\\glosshubformat " format-version)
                  (str "\\title " (m :title))]
                 (when-not (str/blank? (m :about)) [(str "\\about " (prose (m :about)))])
                 (when (m :dir) [(str "\\dir " (m :dir))])

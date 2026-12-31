@@ -13,16 +13,6 @@
             [gloss.tiers :as tiers]
             [gloss.vocab :as vocab]))
 
-(def format-version
-  "The version of the input format this site writes, declared in a text's
-  header as `\\glosshubformat 2` (a text without the line is version 1).
-  It changes only when something already in the format changes meaning or
-  stops being written; additions don't need a new version (docs/format.md
-  §2). Version 2 writes the text tiers as \\text[translit] and the like,
-  and starts each IGT with \\igt; the site reads version 1 too, and flags
-  its commands only in a text of version 2."
-  2)
-
 ;; ---------------------------------------------------------------------------
 ;; The metadata
 
@@ -170,9 +160,9 @@
 ;;   :pos       the part of speech as written
 ;;   :ipa, :phonemic, :phonetic   raw IPA
 ;;
-;; `read-entry` reads an entry, for the parser and the cell editor alike;
-;; gloss.serialize/entry writes one out. Everything else reads them through
-;; the readers below.
+;; The parser reads them (gloss.parse/read-entry), gloss.serialize/entry
+;; writes them out, and everything else reads them through the readers
+;; below.
 
 (defn glosses
   "A word's gloss morphemes, [{:text :sep :infix?}], or nil."
@@ -207,24 +197,6 @@
   characters of its letters."
   [word]
   (:ruby word))
-
-(defn read-entry
-  "Reads an entry of tier `tier` (escapes hidden), ignoring the punctuation
-  around it except in a transcription. Returns [fields problems]: the fields
-  to set on the word (nil removes one, see `put-fields`) and messages."
-  [tier entry]
-  (case tier
-    "glmorph" (let [t (chars/strip-punct entry)]
-                [{:glmorph (when (not= t "") (morph/split-gloss t))} []])
-    "glword" (let [{:keys [text problems] runs :fmt} (fmt/read-glword (chars/strip-punct entry))]
-               [{:glword (not-empty text) :glword-fmt (not-empty runs)} problems])
-    "pos" [{:pos (not-empty (str/trim (chars/strip-punct entry)))} []]
-    [{(keyword tier) (not-empty (str/trim entry))} []]))
-
-(defn put-fields
-  "A word with `fields` set; a nil value removes the field."
-  [word fields]
-  (reduce-kv (fn [w k v] (if (nil? v) (dissoc w k) (assoc w k v))) word fields))
 
 (defn has-row?
   "Whether a word has something in row `row`, a row under the words."

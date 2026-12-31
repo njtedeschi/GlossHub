@@ -79,7 +79,7 @@
   (let [id (str address ":" i)
         draft (get-in s [:example-drafts id])
         src (or draft text)
-        {:keys [doc] :as parsed} (parse/parse-document src model/format-version)
+        {:keys [doc] :as parsed} (parse/parse-document src ser/format-version)
         problems (check/problems parsed)
         ctx (assoc (render/context doc example-view {}) :read? true :hl-keys (set (:note-highlight s)))]
     [:figure.example
@@ -108,7 +108,7 @@
   with a row for each tier and a column for each word
   (gloss.serialize/igt-grid)."
   [text]
-  (let [doc (:doc (parse/parse-document text model/format-version))]
+  (let [doc (:doc (parse/parse-document text ser/format-version))]
     [:figure.tier-grid
      [:table {:dir (model/meta-of doc :dir)}
       [:tbody

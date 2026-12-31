@@ -16,6 +16,7 @@
             [gloss.morph :as morph]
             [gloss.parse.prosody :as prosody]
             [gloss.parse.text :as text]
+            [gloss.serialize :as ser]
             [gloss.tiers :as tiers]))
 
 ;; ---------------------------------------------------------------------------
@@ -395,18 +396,37 @@
           [words []]
           model/divisible))
 
+(defn read-entry
+  "Reads an entry of tier `tier` (escapes hidden), for the parser and the
+  cell editor alike, ignoring the punctuation around it except in a
+  transcription. Returns [fields problems]: the fields
+  to set on the word (nil removes one, see `put-fields`) and messages."
+  [tier entry]
+  (case tier
+    "glmorph" (let [t (chars/strip-punct entry)]
+                [{:glmorph (when (not= t "") (morph/split-gloss t))} []])
+    "glword" (let [{:keys [text problems] runs :fmt} (fmt/read-glword (chars/strip-punct entry))]
+               [{:glword (not-empty text) :glword-fmt (not-empty runs)} problems])
+    "pos" [{:pos (not-empty (str/trim (chars/strip-punct entry)))} []]
+    [{(keyword tier) (not-empty (str/trim entry))} []]))
+
+(defn put-fields
+  "A word with `fields` set; a nil value removes the field."
+  [word fields]
+  (reduce-kv (fn [w k v] (if (nil? v) (dissoc w k) (assoc w k v))) word fields))
+
 (defn- read-entries
   "The tiers with an entry per word that the word stores
-  (gloss.tiers/word-entries), each entry read by gloss.model/read-entry."
+  (gloss.tiers/word-entries), each entry read by `read-entry`."
   [ctx words]
   (reduce (fn [[words ds] tier]
             (if-not (value ctx tier)
               [words ds]
               (let [es (vec (entries (value ctx tier)))
-                    [ws d] (assign-by-word words es #(model/put-fields %1 (first (model/read-entry tier %2)))
+                    [ws d] (assign-by-word words es #(put-fields %1 (first (read-entry tier %2)))
                                            (str "\\" (tiers/command tier)))
                     problems (for [entry (take (count words) es)
-                                   p (second (model/read-entry tier entry))]
+                                   p (second (read-entry tier entry))]
                                {:level :warning :msg p})]
                 [ws (into ds (at-source-line ctx tier (concat d problems)))])))
           [words []]
@@ -571,14 +591,14 @@
                         (zero? n) (update acc :diagnostics conj
                                          {:level :error :source-line (:source-line f)
                                           :msg (str "\\glosshubformat takes the format version, a whole number "
-                                                    "(\\glosshubformat " model/format-version "), not “" v "”.")})
-                        (> n model/format-version) (-> acc
+                                                    "(\\glosshubformat " ser/format-version "), not “" v "”.")})
+                        (> n ser/format-version) (-> acc
                                                        (assoc :version n)
                                                        (update :diagnostics conj
                                                                {:level :warning :source-line (:source-line f)
                                                                 :msg (str "This text is written in version " n
                                                                           " of the GlossHub format, and this site reads versions up to "
-                                                                          model/format-version ". Parts of it may not show.")}))
+                                                                          ser/format-version ". Parts of it may not show.")}))
                         :else (assoc acc :version n)))
          "title" (-> acc (assoc-in [:doc :title] v) (update :diagnostics into (header-chars f)))
          "lang" (assoc-in acc [:doc :lang] v)
@@ -680,7 +700,7 @@
         ;; An IGT's source editor holds IGTs the site wrote, so it is read as
         ;; the version the site writes.
         {:keys [igts source-lines diagnostics]} (parse-blocks (map #(dissoc % :section) blocks)
-                                                              model/format-version)]
+                                                              ser/format-version)]
     {:igts (if (and (seq loose) (seq igts))
              (update-in igts [0 :notes] (fnil into []) loose)
              igts)

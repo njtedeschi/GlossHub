@@ -8,7 +8,7 @@
             [gloss.app.markdown-pages :as md-pages]
             [gloss.app.samples :as samples]
             [gloss.fixtures :as fixtures]
-            [gloss.model :as model]))
+            [gloss.serialize :as ser]))
 
 (def edge-cases
   "Constructed texts for what the others don't show: syllables in the
@@ -62,5 +62,5 @@
           {:name (str "published " slug) :source source})
         (for [p md-pages/pages
               [i {:keys [source]}] (map-indexed vector (md/examples p))]
-          {:name (str (:address p) ":" i) :source source :version model/format-version})
+          {:name (str (:address p) ":" i) :source source :version ser/format-version})
         (for [[name source] edge-cases] {:name name :source source}))))

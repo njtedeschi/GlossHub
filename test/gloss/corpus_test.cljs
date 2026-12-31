@@ -21,7 +21,7 @@
     (is (apply distinct? (map :name corpus/texts)))
     (doseq [n ["fixture latin" "fixture hebrew" "fixture japanese" "published aeneid"]]
       (is (names n) n))
-    (is (some #(= model/format-version (:version %)) corpus/texts) "the Markdown pages' examples")
+    (is (some #(= ser/format-version (:version %)) corpus/texts) "the Markdown pages' examples")
     (is (every? names (keys reads-otherwise)))))
 
 (deftest each-text-reads-the-same-once-written-back

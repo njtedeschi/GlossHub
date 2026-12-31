@@ -4,8 +4,8 @@
             [gloss.app.markdown-pages :as md-pages]
             [gloss.app.state :as state]
             [gloss.check :as check]
-            [gloss.model :as model]
-            [gloss.parse :as parse]))
+            [gloss.parse :as parse]
+            [gloss.serialize :as ser]))
 
 (deftest markdown
   (is (= [{:type :heading :level 2 :text "Hi"}
@@ -92,7 +92,7 @@
   ;; commands is flagged.
   (doseq [p md-pages/pages
           {:keys [source broken?]} (md/examples p)]
-    (let [{:keys [doc] :as parsed} (parse/parse-document source model/format-version)
+    (let [{:keys [doc] :as parsed} (parse/parse-document source ser/format-version)
           problems (check/problems parsed)]
       (testing (str (:address p) ":\n" source)
         (is (seq (:igts doc)))

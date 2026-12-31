@@ -332,7 +332,7 @@ bottom up:
   included).
 - **`gloss.model`**: the document itself. A word's segments on each
   surface (`segs`); the entries a word stores under their tiers' names
-  (`read-entry` reads one, for the parser and the cell editor alike;
+  (`parse/read-entry` reads one, for the parser and the cell editor alike;
   `serialize/entry` writes one out); the formatting a tier takes from the
   text (`styles-from-text`); which rows an IGT or document has
   (`igt-rows`, `doc-features`); the row order (`row-order`).
@@ -586,8 +586,9 @@ word:
    `word-entries` there: the parser then reads it and assigns its entries
    to the words, the word stores it under its name, and IGTs and
    documents know when they have it.
-2. `model.cljs`: how an entry is read (`read-entry`) and the display
-   setting that shows its row (`row-setting`); `check.cljs`: its checks,
+2. `parse.cljs`: how an entry is read (`read-entry`); `model.cljs`: a
+   reader for it, and the display setting that shows its row
+   (`row-setting`); `check.cljs`: its checks,
    in `word-checks`.
 3. `serialize.cljs`: how an entry is written (`entry`); extend the
    round-trip tests.
