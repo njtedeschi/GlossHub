@@ -119,13 +119,13 @@
 (deftest syllables
   (testing "feet and caesurae come from \\scan only"
     (let [d (doc "\\ex\n\\scan _ u || _\n\\syl ab-c d\n\\text abc d")]
-      (is (= #{2} (get-in d [:igts 0 :prosody "text" :caesurae])))))
+      (is (= #{2} (:caesurae (model/prosody (get-in d [:igts 0]) "text"))))))
   (testing "\\syl[translit] syllabifies the transliteration, and the marks go over it"
     (let [d (doc "\\ex\n\\scan _ u\n\\syl[translit] ka-tav\n\\text כתב\n\\tl katav")
           l (first (:igts d))]
       (is (empty? (:diagnostics (parse/parse-document "\\ex\n\\scan _ u\n\\syl[translit] ka-tav\n\\text כתב\n\\tl katav"))))
       (is (nil? (model/prosody l "text")))
-      (is (= [:long :short] (map :weight (get-in l [:prosody "translit" :syllables]))))
+      (is (= [:long :short] (map :weight (:syllables (model/prosody l "translit")))))
       (is (contains? (model/doc-features d) :scansion))))
   (testing "both rows must have as many syllables: a check of the stored IGT"
     (is (= ["\\syl has 2 syllables but \\syl[translit] has 1 syllable."]
@@ -149,10 +149,10 @@
   (let [src "\\title T\n\\section[a] One\n\\ex\n\\text x\n\\ex 9\n\\text y\n\\section[b] Two\n\\ex\n\\text z\n\\end\n\\note[n] About the text."
         {:keys [doc diagnostics]} (parse/parse-document src)]
     (is (empty? diagnostics))
-    (is (= ["a" "b"] (map :label (:sections doc))))
+    (is (= ["a" "b"] (map :label (model/sections doc))))
     (is (= ["1" "9" "1"] (map (model/igt-labels doc) (map :id (:igts doc)))))
     (is (= [["a" "One"] ["b" "Two"]] (map (juxt :label :title) (vals (model/section-starts doc)))))
-    (is (= [{:tag "n" :groups [] :text "About the text."}] (:notes doc)))
+    (is (= [{:tag "n" :groups [] :text "About the text."}] (model/end-notes doc)))
     (testing "written back in place"
       (let [out (ser/document-source doc)]
         (is (str/includes? out "\\section[a] One\n\n\\igt\n\\text x"))
@@ -170,7 +170,7 @@
   (testing "an IGT added to a section stays in it"
     (let [d (doc "\\section[a] A\n\\ex\n\\text x")
           d2 (edit/insert-igts d 0 [{:id "new" :words []}])]
-      (is (= (:section (first (:igts d2))) (:section (second (:igts d2))))))))
+      (is (= ((model/section-of d2) (get-in d2 [:igts 0 :id])) ((model/section-of d2) (get-in d2 [:igts 1 :id])))))))
 
 (deftest fill-from-the-words
   (is (= "\\ex\n\\text Mūsa, mihī\n  \\morph Mūsa mihī\n\\glword x y"
