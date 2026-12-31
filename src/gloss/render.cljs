@@ -243,7 +243,7 @@
   "A note's number on a word. Clicking it highlights the note's words."
   [ctx {:keys [key n]}]
   [:sup.note-mark {:class (when (contains? (:hl-keys ctx) key) "active")
-                   :title (str (:text (first (notes/find-note (:doc ctx) key)))
+                   :title (str (:text (notes/find-note (:doc ctx) key))
                                " (click to highlight its words)")
                    :on {:click [:note/highlight key]}}
    (or n "?")])
@@ -498,7 +498,7 @@
      (if (editing? ctx target)
        (cell-editor ctx)
        [:span.note-text (editable ctx target "Click to edit the note" {})
-        (let [t (:text (first (notes/find-note (:doc ctx) k)))]
+        (let [t (:text (notes/find-note (:doc ctx) k))]
           (cond
             (not (str/blank? t)) (prose t)
             read? nil

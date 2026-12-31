@@ -8,7 +8,6 @@
             [gloss.formatting :as fmt]
             [gloss.model :as model]
             [gloss.morph :as morph]
-            [gloss.notes :as notes]
             [gloss.tiers :as tiers]))
 
 (def format-version
@@ -187,11 +186,23 @@
 ;; ---------------------------------------------------------------------------
 ;; Blocks and documents
 
+(defn group-text
+  "A group as written inside its braces, escaped so that it reads back the
+  same."
+  [{:keys [at star? words from to from-nth to-nth] n :nth}]
+  (let [esc (fn [s] (let [s (chars/escape (set "\\{}#") s)]
+                      (if (#{"@" "*"} (subs s 0 1)) (str "\\" s) s)))
+        q (fn [s n] (str (esc (str s)) (when n (str "#" n))))
+        head (str (when at (str "@" (when (:section at) (str (:section at) "/")) (:label at)))
+                  (when star? "*"))
+        body (if from (str (q from from-nth) " … " (q to to-nth)) (q words n))]
+    (str head (when (seq head) " ") body)))
+
 (defn note-source
   "A note as written: `\\note[tag] {group} … text`."
   [{:keys [tag groups text]}]
   (str "\\note" (when tag (str "[" tag "]"))
-       (apply str (for [g groups] (str " {" (notes/group-text g) "}")))
+       (apply str (for [g groups] (str " {" (group-text g) "}")))
        (when-not (str/blank? text) (str " " (prose text)))))
 
 (def ^:private written-order

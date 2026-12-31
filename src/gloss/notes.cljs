@@ -5,7 +5,8 @@
   document, and the result is cached per document (`note-index`)."
   (:require [clojure.string :as str]
             [gloss.chars :as chars]
-            [gloss.model :as model]))
+            [gloss.model :as model]
+            [gloss.serialize :as ser]))
 
 ;; ---------------------------------------------------------------------------
 ;; Notes and their groups
@@ -27,28 +28,13 @@
   (or (:tag note) i))
 
 (defn all-notes
-  "The document's notes in order, each [key note home-igt-id path]: those
-  under IGTs, then those after \\end (home nil)."
+  "The document's notes in order, each [key note home-igt-id]: those under
+  IGTs, then those after \\end (home nil)."
   [doc]
-  (let [under (for [[li igt] (map-indexed vector (:igts doc))
-                    [ni note] (map-indexed vector (:notes igt))]
-                [note (:id igt) [:igts li :notes ni]])
-        back (for [[ni note] (map-indexed vector (:notes doc))]
-               [note nil [:notes ni]])]
-    (vec (map-indexed (fn [i [note home path]] [(note-key note i) note home path])
+  (let [under (for [igt (:igts doc), note (:notes igt)] [note (:id igt)])
+        back (for [note (:notes doc)] [note nil])]
+    (vec (map-indexed (fn [i [note home]] [(note-key note i) note home])
                       (concat under back)))))
-
-(defn group-text
-  "A group as written inside its braces, escaped so that it reads back the
-  same."
-  [{:keys [at star? words from to from-nth to-nth] n :nth}]
-  (let [esc (fn [s] (let [s (chars/escape (set "\\{}#") s)]
-                      (if (#{"@" "*"} (subs s 0 1)) (str "\\" s) s)))
-        q (fn [s n] (str (esc (str s)) (when n (str "#" n))))
-        head (str (when at (str "@" (when (:section at) (str (:section at) "/")) (:label at)))
-                  (when star? "*"))
-        body (if from (str (q from from-nth) " … " (q to to-nth)) (q words n))]
-    (str head (when (seq head) " ") body)))
 
 ;; ---------------------------------------------------------------------------
 ;; Matching groups
@@ -109,7 +95,7 @@
   place, or nil."
   [group q n hits where]
   (cond
-    (empty? (quote-keys q)) (str "{" (group-text group) "} quotes no words.")
+    (empty? (quote-keys q)) (str "{" (ser/group-text group) "} quotes no words.")
     (empty? hits) (str (quoted q nil) " matches no words " where ".")
     (and n (> n (count hits)))
     (str (quoted q n) ": “" (str/trim q) "” occurs only " (times (count hits)) " " where ".")
@@ -260,9 +246,9 @@
   (:numbers (note-index doc)))
 
 (defn find-note
-  "The note with key `k`: [note path] or nil."
+  "The note with key `k`, or nil."
   [doc k]
-  (some (fn [[key note _ path]] (when (= key k) [note path])) (all-notes doc)))
+  (some (fn [[key note]] (when (= key k) note)) (all-notes doc)))
 
 (defn highlighted-words
   "The words belonging to the notes `keys`, by IGT: {igt-id #{word-index}}."
