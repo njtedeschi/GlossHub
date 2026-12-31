@@ -203,8 +203,8 @@
     :text [(str "\\text " (text-tier igt))]
     :divided (map #(str tiers/segmentation-indent %)
                   (concat (when-let [es (morph-entries igt arg)]
-                            [(str "\\" (model/segmentation-tier "morph" arg) " " (str/join " " es))])
-                          (let [k (model/segmentation-tier "syl" arg)]
+                            [(str "\\" (model/seg-key "morph" arg) " " (str/join " " es))])
+                          (let [k (model/seg-key "syl" arg)]
                             (when-let [v (or (get-in (model/raw igt) [k :text]) (syllables igt arg))]
                               [(str "\\" k " " v)]))))
     :entries (when (has arg) [(tier-field igt arg)])
@@ -224,7 +224,7 @@
       [(str "\\igt" (when (:label igt) (str " " (:label igt))))]
       (if-let [r (get (model/raw igt) "scan")]
         [(str "\\scan " (:text r))]
-        (scan-of (some #(model/prosody igt %) model/surfaces)))
+        (scan-of (some #(model/prosody igt %) model/divisible)))
       (mapcat #(block-lines igt has %) written-order)
       (map note-source (:notes igt))))))
 
@@ -236,9 +236,9 @@
     (case kind
       :text [["text" (cells (map model/word-text words))]]
       :divided (concat (when-let [es (morph-entries igt arg)]
-                         [[(model/segmentation-tier "morph" arg) (cells es)]])
+                         [[(model/seg-key "morph" arg) (cells es)]])
                        (when-let [v (syllables igt arg)]
-                         [[(model/segmentation-tier "syl" arg)
+                         [[(model/seg-key "syl" arg)
                            (for [t (str/split v #" ")] {:text t :span (inc (count (re-seq #"‿" t)))})]]))
       :entries (when (has arg) [[(tiers/command arg) (cells (map #(entry arg %) words))]])
       :unsupported nil

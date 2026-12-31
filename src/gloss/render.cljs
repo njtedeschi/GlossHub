@@ -186,7 +186,7 @@
   (let [structure (or (model/morph-structure word) (model/segs word "text"))
         glosses (model/glosses word)
         of (morph/gloss-segments structure glosses)
-        surface-segs (for [s model/surfaces :when (model/morph-src word s)] (model/segs word s))]
+        surface-segs (for [s model/divisible :when (model/morph-src word s)] (model/segs word s))]
     (for [[gi g] (map-indexed vector glosses)
           :let [js (get of gi)
                 seg (when js (morph/merge-segments structure js))]]

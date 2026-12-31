@@ -50,8 +50,9 @@
 ;;
 ;; Formatting, ruby, links and punctuation belong to \text alone.
 
-(def surfaces
-  "The surfaces, \\text first."
+(def divisible
+  "The surfaces: the two representations of the words that \\morph and
+  \\syl divide, \\text first."
   ["text" "translit"])
 
 (defn segs
@@ -64,7 +65,7 @@
   [word s]
   (get-in word [:surfaces s :morph-src]))
 
-(defn segmentation-tier
+(defn seg-key
   "The key of a segmentation tier (`morph`, `syl`) for surface `s`:
   \"morph\" for the text, \"morph[translit]\" for the transliteration."
   [tier s]
@@ -127,7 +128,7 @@
   surface with a \\morph entry (they agree when both have one), else nil
   (the word is one morpheme)."
   [word]
-  (some #(when (morph-src word %) (segs word %)) surfaces))
+  (some #(when (morph-src word %) (segs word %)) divisible))
 
 (defn morph-count
   "How many morphemes a word has (each needs a gloss)."
@@ -333,9 +334,9 @@
       (some #(seq (:ruby %)) words) (conj :ruby)
       (some (fn [w] (some #(some vocab/grammatical? (vocab/gloss-elements (:text %))) (:glmorph w))) words)
       (conj :gram)
-      (some (fn [w] (some #(> (count (segs w %)) 1) surfaces)) words) (conj :morph-breaks)
-      (some (fn [w] (some #(some :stem? (segs w %)) surfaces)) words) (conj :stems)
-      (some (fn [w] (some #(some :root (segs w %)) surfaces)) words) (conj :roots)
+      (some (fn [w] (some #(> (count (segs w %)) 1) divisible)) words) (conj :morph-breaks)
+      (some (fn [w] (some #(some :stem? (segs w %)) divisible)) words) (conj :stems)
+      (some (fn [w] (some #(some :root (segs w %)) divisible)) words) (conj :roots)
       (seq (:colors doc)) (conj :color)
       (some #(not (str/blank? (:free %))) igts) (conj :free)
       (or (seq (:notes doc)) (some #(seq (:notes %)) igts)) (conj :notes)

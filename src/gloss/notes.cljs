@@ -140,7 +140,7 @@
         ks (quote-keys q)
         where (if (:at group) "in that IGT" "in this IGT")
         ;; The first surface the quote occurs on: \text, else \text[translit].
-        [s hits] (or (some (fn [s] (let [h (occurrences (word-keys (igts li) s) ks)] (when (seq h) [s h]))) model/surfaces)
+        [s hits] (or (some (fn [s] (let [h (occurrences (word-keys (igts li) s) ks)] (when (seq h) [s h]))) model/divisible)
                      ["text" []])]
     (if-let [problem (place-problem group q n hits where)]
       {:problem problem}

@@ -382,7 +382,7 @@
   words into morphemes."
   [ctx words]
   (reduce (fn [[words ds] s]
-            (let [k (model/segmentation-tier "morph" s)]
+            (let [k (model/seg-key "morph" s)]
               (cond
                 (not (value ctx k)) [words ds]
                 (not (value ctx s))
@@ -393,7 +393,7 @@
                       [ws d] (assign-by-word words es #(segment-word %1 s %2) (str "\\" k))]
                   [ws (into ds (at-source-line ctx k d))]))))
           [words []]
-          model/surfaces))
+          model/divisible))
 
 (defn- read-entries
   "The tiers with an entry per word that the word stores
@@ -424,8 +424,8 @@
   the IGT afterwards (gloss.check), like their \\morph tiers."
   [ctx igt]
   (let [scan (value ctx "scan")
-        pros (into {} (for [s model/surfaces
-                            :let [k (model/segmentation-tier "syl" s)]
+        pros (into {} (for [s model/divisible
+                            :let [k (model/seg-key "syl" s)]
                             :when (value ctx k)]
                         [s (if (value ctx s)
                              (prosody/parse-prosody (model/surface-letters igt s) (map :start (model/surface-ranges igt s))
@@ -437,7 +437,7 @@
                     :diagnostics [{:level :error :msg msg}]}))]
     {:prosody (into {} (for [[s p] pros :when (:prosody p)] [s (:prosody p)]))
      :raw (apply merge (concat (map :raw (vals pros)) [(:raw no-syl)]))
-     :diagnostics (concat (mapcat (fn [[s p]] (at-source-line ctx (model/segmentation-tier "syl" s) (:diagnostics p))) pros)
+     :diagnostics (concat (mapcat (fn [[s p]] (at-source-line ctx (model/seg-key "syl" s) (:diagnostics p))) pros)
                           (at-source-line ctx "scan" (:diagnostics no-syl)))}))
 
 (defn- repeated-fields
@@ -731,10 +731,10 @@
   versions when an IGT has a \\text[translit]."
   [src]
   (let [translit? (some #(= "translit" (tier-key %)) (field-lines src))]
-    (for [s model/surfaces
+    (for [s model/divisible
           :when (or (= s "text") translit?)
           tier ["morph" "syl"]]
-      (model/segmentation-tier tier s))))
+      (model/seg-key tier s))))
 
 (defn fill-tier
   "Adds the tier `k` (see `fillable`) to every IGT of `src` that has the
@@ -758,7 +758,7 @@
                                             (apply str (for [c (chars/letters-of core)] (subs core (:start c) (:end c)))))
                                   next-field (second (drop-while #(not= src-field %) fields))
                                   after (if (and (str/starts-with? k "syl") next-field
-                                                 (= (model/segmentation-tier "morph" from) (tier-key next-field)))
+                                                 (= (model/seg-key "morph" from) (tier-key next-field)))
                                           next-field
                                           src-field)]]
                         ;; After that tier and its continuation lines.
