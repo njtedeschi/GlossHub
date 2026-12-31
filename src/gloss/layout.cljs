@@ -111,10 +111,12 @@
 (defn igt-layout
   "Display units for an IGT: [{:words [word-layout ...]} ...]. Each word gets
   the note numbers it shows (:note-marks [{:key :n}]), from `marks`, the
-  IGT's marks by word (gloss.notes/note-index)."
+  IGT's marks by word (gloss.notes/note-index), and its link (:link), if
+  it has one."
   [igt marks]
   (let [ranges (into {} (for [s model/surfaces] [s (model/surface-ranges igt s)]))
         letters (into {} (for [s model/surfaces] [s (model/surface-letters igt s)]))
+        links (model/links igt)
         ;; Words a syllable crosses into stay with the word before, by the
         ;; surface whose syllables are drawn (the first that has them).
         scanned (or (first (filter #(model/prosody igt %) model/surfaces)) "text")
@@ -123,8 +125,9 @@
         crosses? (fn [pos] (some #(< (:start %) pos (:end %)) syllables))
         words (vec (map-indexed
                     (fn [i w]
-                      (assoc (word-layout igt i w (into {} (for [[s rs] ranges] [s (get rs i)])) letters)
-                             :note-marks (vec (sort-by :n (get marks i)))))
+                      (cond-> (assoc (word-layout igt i w (into {} (for [[s rs] ranges] [s (get rs i)])) letters)
+                                     :note-marks (vec (sort-by :n (get marks i))))
+                        (links i) (assoc :link (links i))))
                     (:words igt)))]
     (reduce (fn [units [w cr]]
               (if (and (seq units) cr (crosses? (:start cr)))

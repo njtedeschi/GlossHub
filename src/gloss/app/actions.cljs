@@ -20,7 +20,7 @@
   [doc {:keys [row igt word note]}]
   (let [l (when igt (get-in doc [:igts (model/igt-index doc igt)]))]
     (case row
-      "ft" (:free l)
+      "ft" (model/free l)
       "note" (:text (first (notes/find-note doc note)))
       "title" (model/meta-of doc :title)
       (ser/entry row (get-in l [:words word])))))

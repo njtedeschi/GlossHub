@@ -193,7 +193,7 @@
      (filter #(= (:id igt) (:igt %)) (:problems (notes/note-index doc)))
      ;; Scansion that can't be placed keeps \scan and its \syl as typed,
      ;; for one reason: it is listed once.
-     (for [[reason raws] (group-by (comp :reason val) (:raw igt))]
+     (for [[reason raws] (group-by (comp :reason val) (model/raw igt))]
        {:level :error :igt (:id igt) :raw? true :field (key (first raws))
         :msg (str "Scansion is kept as typed but not shown: " reason)}))))
 

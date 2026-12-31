@@ -344,7 +344,7 @@
                      (with-ruby-strut syls sample)
                      syls)]
        ;; A link opens when reading; when editing it only shows where it goes.
-       (if-let [url (:link word)]
+       (if-let [url (:link wl)]
          (if (:read? ctx)
            [:a.link {:href url :target "_blank" :rel "noopener noreferrer"} content]
            [:span.link {:title url} content])
@@ -536,7 +536,7 @@
   "Splits an IGT's display units at its subline breaks:
   [[label units] ...], or one unlabelled group when there are no breaks."
   [igt units]
-  (let [breaks (:breaks igt)
+  (let [breaks (model/breaks igt)
         sub-of (fn [unit] (count (filter #(<= % (:index (first (:words unit)))) breaks)))]
     (if (empty? breaks)
       [[nil units]]
@@ -566,9 +566,9 @@
     (cond
       (editing? ctx free-target)
       [:div.free {:dir "ltr"} (cell-editor ctx)]
-      (not (str/blank? (:free igt)))
+      (not (str/blank? (model/free igt)))
       [:div.free (editable ctx free-target "Click to edit the free translation" {:dir "ltr"})
-       (prose (:free igt))]
+       (prose (model/free igt))]
       (:read? ctx) nil
       :else
       [:div.free.editable.empty {:dir "ltr" :on {:click [:edit/start free-target]}}

@@ -135,6 +135,30 @@
   (if-let [ms (morph-structure word)] (count (morph/morphemes ms)) 1))
 
 ;; ---------------------------------------------------------------------------
+;; An IGT's own content
+
+(defn free
+  "An IGT's free translation, or nil."
+  [igt]
+  (:free igt))
+
+(defn breaks
+  "The indices of the words that start an IGT's sublines (after the first)."
+  [igt]
+  (:breaks igt))
+
+(defn raw
+  "What an IGT kept as typed for its scansion, by tier: {tier {:text
+  :reason}}."
+  [igt]
+  (:raw igt))
+
+(defn links
+  "The link of each word of an IGT that has one, by its index: {i url}."
+  [igt]
+  (into {} (keep-indexed (fn [i w] (when-let [url (:link w)] [i url])) (:words igt))))
+
+;; ---------------------------------------------------------------------------
 ;; Word entries
 ;;
 ;; The tiers with an entry per word (gloss.tiers/word-entries) are stored in
