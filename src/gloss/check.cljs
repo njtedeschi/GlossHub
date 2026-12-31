@@ -182,7 +182,7 @@
   its two syllable tiers together (`syllable-agreement`), its notes', and
   scansion that could not be placed."
   [doc igt]
-  (let [v (vocab/document-vocab doc)]
+  (let [v (vocab/document-vocab (model/meta-of doc :abbrevs))]
     (concat
      (for [check word-checks
            [i word] (map-indexed vector (:words igt))
@@ -213,7 +213,7 @@
   and those of the notes written after \\end."
   [doc]
   (concat
-   (for [k (:order doc) :when (not (some #{k} tiers/rows))]
+   (for [k (model/meta-of doc :order) :when (not (some #{k} tiers/rows))]
      {:level :warning :msg (str "\\order lists “" k "”, which isn't a row of this document.")})
    (let [rs (model/doc-rows doc)]
      (when (and (rs "ipa") (or (rs "phonemic") (rs "phonetic")))
