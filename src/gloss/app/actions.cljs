@@ -22,7 +22,7 @@
     (case row
       "ft" (:free l)
       "note" (:text (first (notes/find-note doc note)))
-      "title" (:title doc)
+      "title" (model/meta-of doc :title)
       (ser/entry row (get-in l [:words word])))))
 
 (defn- apply-cell
@@ -274,7 +274,7 @@
                             (update :override-bases dissoc arg)
                             (assoc :ui {}))
                         (assoc-in s [:ui :confirm] [:override arg]))
-    :doc/export (do (download! (str (slug (:title (state/current-doc s))) ".gloss.txt")
+    :doc/export (do (download! (str (slug (model/meta-of (state/current-doc s) :title)) ".gloss.txt")
                                (ser/document-source (state/current-doc s)))
                     s)
     :doc/import (let [file (aget (.. e -target -files) 0)]
