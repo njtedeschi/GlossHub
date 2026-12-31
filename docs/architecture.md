@@ -195,9 +195,9 @@ docs/                    the input format, this document, and development
 ```
 
 How the namespaces depend on each other. The core is in layers: each
-namespace requires only namespaces in the layers below it (and
-`gloss.parse` its own two helpers, `gloss.parse.text` and
-`gloss.parse.prosody`).
+namespace requires only namespaces in the layers below it, or its own
+parts, shown with it in brackets: the parser's two helpers, and the
+namespaces that `gloss.model` and `gloss.edit` forward to (section 4.4).
 
 ```
  the website   gloss.app ──▶ app.pages, app.text, app.actions, app.storage
@@ -205,10 +205,12 @@ namespace requires only namespaces in the layers below it (and
  ───────────────────────────────────────────────────────────────────────────────
  the core      render                    document + display settings → hiccup
                layout                    words cut into pieces
-               parse, serialize          input text ⇄ document (parse.text, parse.prosody)
-               check, edit               problems found later; the editors' edits
+               check, edit (old.edit)    problems found later; the editors' edits
                notes                     the words notes quote, their numbers
-               model                     the document
+               parse (parse.text,        input text → document
+                 parse.prosody)
+               serialize                 document → input text
+               model (old.model)         the document
                morph, formatting         morphemes and glosses; bold, italics, links
                chars                     punctuation, escapes, letters
                tiers, vocab, english     the tier table; abbreviations, parts of speech;
@@ -311,8 +313,8 @@ and because editing a cell is "change the model, show the new source".
 
 ### 4.4 The document and its helpers
 
-The rest of the core, below the parser and the serializer, from the
-bottom up:
+The rest of the core, below the layout and the display (4.5 and 4.6),
+from the bottom up:
 
 - **`gloss.tiers`**: the table of tiers. Each tier's kind (`:kind`: text,
   segmentation, annotation or commentary) and unit (`:unit`: what its
