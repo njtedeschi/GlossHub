@@ -553,7 +553,7 @@
                    ;; invisible readings of cells without one (with-ruby-strut).
                    (into {} (for [w (:words igt), r (model/word-ruby w)] ["text" (:text r)])))]
     [:div.words {:class [(when scanned? (if (= "translit" (:scan-row ctx)) "scanned-translit" "scanned"))
-                         (when (and (get-in ctx [:view :ruby]) (some :ruby (:words igt))) "has-ruby")]}
+                         (when (and (get-in ctx [:view :ruby]) (some (comp seq model/word-ruby) (:words igt))) "has-ruby")]}
      (for [unit units]
        [:span.unit
         (for [wl (:words unit)] (word-view ctx igt wl filled :text-only? text-only?))])]))
