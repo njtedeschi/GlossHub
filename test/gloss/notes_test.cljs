@@ -24,7 +24,7 @@
         [l] (:igts d)]
     (is (= [{:tag "muse" :groups [{:quote "musa"}] :text "The Muse."}
             {:groups [{:quote "mihī causās"}] :text "To me."}]
-           (:notes l)))
+           (model/notes-under l)))
     (is (empty? (check/check-doc d)))
     (testing "the number goes after the last word quoted"
       (is (= [[[0 [1]] [2 [2]]]] (marks d))))
@@ -142,4 +142,4 @@
     (let [d (doc "\\ex\n\\text a b\n\\note {a} One")
           igt (first (:igts d))
           [again] (:igts (parse/parse-igts (ser/igt-block igt)))]
-      (is (= (:notes igt) (:notes again))))))
+      (is (= (model/notes-under igt) (model/notes-under again))))))

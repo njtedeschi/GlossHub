@@ -67,11 +67,11 @@
     (is (= "N=Conj" (model/pos-text (get-in doc [:igts 1 :words 2]))))
     (let [l (first (:igts doc))]
       (is (= "1" (:label l)))
-      (is (= 15 (count (get-in l [:prosody "text" :syllables]))))
-      (is (= #{7} (get-in l [:prosody "text" :caesurae])))
+      (is (= 15 (count (:syllables (model/prosody l "text")))))
+      (is (= #{7} (:caesurae (model/prosody l "text"))))
       (is (= "Nauta canit, puerī rīdent, et lūna refulget" (str/join " " (map model/word-text (:words l))))))
-    (is (= 17 (count (get-in doc [:igts 2 :prosody "text" :syllables]))))
-    (is (= [[3 4]] (get-in doc [:igts 2 :prosody "text" :elided])))))
+    (is (= 17 (count (:syllables (model/prosody (get-in doc [:igts 2]) "text")))))
+    (is (= [[3 4]] (:elided (model/prosody (get-in doc [:igts 2]) "text"))))))
 
 (deftest round-trip
   (doseq [src [fx/latin fx/hebrew fx/japanese samples/blank
@@ -88,7 +88,7 @@
           igt (get-in doc [:igts 2])
           {:keys [igts]} (parse/parse-igts (ser/igt-block igt))]
       (is (= (dissoc igt :id) (dissoc (first igts) :id)))
-      (is (= [{:tag "manner" :groups [{:quote "ōre benignō"}] :text "Ablative of manner"}] (:notes (first igts)))))))
+      (is (= [{:tag "manner" :groups [{:quote "ōre benignō"}] :text "Ablative of manner"}] (model/notes-under (first igts)))))))
 
 (deftest parts-of-speech
   (let [{:keys [doc]} (parse/parse-document
@@ -141,7 +141,7 @@
       (is (every? #(= :error (:level %)) diagnostics))
       (is (= "x" (:text (first (model/glosses (get-in doc [:igts 0 :words 0]))))))
       (is (= "one" (model/free (get-in doc [:igts 0]))))
-      (is (= 2 (count (get-in doc [:igts 0 :notes])))))))
+      (is (= 2 (count (model/notes-under (get-in doc [:igts 0]))))))))
 
 (deftest edits
   (let [doc (:doc (parse/parse-document fx/latin))
@@ -294,7 +294,7 @@
       (is (= ["\\translit is now written \\text[translit]."]
              (map :msg (:diagnostics (parse/parse-igts "\\ex\n\\text a\n\\translit b"))))))
     (testing "a note's option is its tag, even [text]"
-      (is (= "text" (get-in (parse/parse-document "\\ex\n\\text a\n\\note[text] {a} N") [:doc :igts 0 :notes 0 :tag]))))))
+      (is (= "text" (:tag (first (model/notes-under (get-in (parse/parse-document "\\ex\n\\text a\n\\note[text] {a} N") [:doc :igts 0])))))))))
 
 (deftest versions-of-the-text
   (let [doc #(model/without-ids (:doc (parse/parse-document %)))
@@ -404,18 +404,18 @@
       (let [{:keys [doc diagnostics]} (parse/parse-document "\\igt\n\\text Mūsa\n  \\syl Mū sa")]
         (is (= [:warning] (map :level diagnostics)))
         (is (= [3] (map :source-line diagnostics)))
-        (is (= 2 (count (get-in doc [:igts 0 :prosody "text" :syllables]))))))))
+        (is (= 2 (count (:syllables (model/prosody (get-in doc [:igts 0]) "text")))))))))
 
 (deftest syl-tx-comparison
   (testing "diacritics and case don't cause a mismatch"
     (let [{:keys [doc diagnostics]} (parse/parse-document "\\ex\n\\scan _ u\n\\syl Lu-na\n\\tx Lūna")]
       (is (empty? diagnostics))
-      (is (= [[0 2] [2 4]] (map (juxt :start :end) (get-in doc [:igts 0 :prosody "text" :syllables]))))))
+      (is (= [[0 2] [2 4]] (map (juxt :start :end) (:syllables (model/prosody (get-in doc [:igts 0]) "text")))))))
   (testing "syllables are placed on the \\tx letters even when a diacritic is a separate mark"
     (let [tx (str "q" "\u0304" "ara")                   ; q̄ara: q + combining macron (no single character)
           {:keys [doc diagnostics]} (parse/parse-document (str "\\ex\n\\syl qa-ra\n\\tx " tx))]
       (is (empty? diagnostics))
-      (is (= [[0 3] [3 5]] (map (juxt :start :end) (get-in doc [:igts 0 :prosody "text" :syllables]))))))
+      (is (= [[0 3] [3 5]] (map (juxt :start :end) (:syllables (model/prosody (get-in doc [:igts 0]) "text")))))))
   (testing "the message quotes the syllable with its neighbours, and the same stretch of \\tx"
     (let [msg (fn [syl tx] (:msg (first (:diagnostics (parse/parse-document (str "\\ex\n\\syl " syl "\n\\tx " tx))))))]
       (is (= "The \\syl and \\text tiers spell different letters: \\syl has “Lu-ma ca” where \\text has “Lūna ca” (“m” vs “n”)."
@@ -578,8 +578,8 @@
   (let [{:keys [doc diagnostics]} (parse/parse-document
                                    "\\section[] One\n\\igt\n\\text a b\n\\note[] {a} A.\n\\note[] {b} B.\n\\section[] Two\n\\igt\n\\text c\n")]
     (is (empty? diagnostics) "two blank labels aren't the same label")
-    (is (= [nil nil] (map :label (:sections doc))))
-    (is (= [nil nil] (map :tag (get-in doc [:igts 0 :notes]))))
+    (is (= [nil nil] (map :label (model/sections doc))))
+    (is (= [nil nil] (map :tag (model/notes-under (get-in doc [:igts 0])))))
     (is (= 2 (count (notes/note-numbers doc))) "nor two blank tags the same note")))
 
 ;; ---------------------------------------------------------------------------
@@ -603,7 +603,7 @@
               ["\\end can't be added here; edit the document's source." 7]]
              (map (juxt :msg :source-line) diagnostics))))
     (testing "but notes are kept, under the first IGT"
-      (is (= ["Before." "After."] (map :text (:notes (first igts))))))))
+      (is (= ["Before." "After."] (map :text (model/notes-under (first igts))))))))
 
 ;; ---------------------------------------------------------------------------
 ;; Scansion and links
