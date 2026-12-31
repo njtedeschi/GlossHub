@@ -5,8 +5,8 @@
   (:require [clojure.string :as str]
             [gloss.chars :as chars]
             [gloss.formatting :as fmt]
-            [gloss.model :as model]
-            [gloss.morph :as morph]))
+            [gloss.morph :as morph]
+            [gloss.old.model :as old]))
 
 ;; ---------------------------------------------------------------------------
 ;; Tokens
@@ -114,7 +114,7 @@
   (gloss.chars/reserved): one per character, naming the words."
   [words]
   (let [found (reduce (fn [acc w]
-                        (let [core (str (model/word-letters w) (apply str (map :text (:ruby w))))]
+                        (let [core (str (old/word-letters w) (apply str (map :text (:ruby w))))]
                           (reduce #(update %1 (str %2) (fnil conj []) core) acc
                                   (distinct (filter chars/reserved (map str core))))))
                       (sorted-map) words)]
@@ -266,5 +266,5 @@
                            :msg "Formatting opened in this line isn't closed in it; it is closed at the line's end."})
                     link-from
                     (conj {:level :warning
-                           :msg (str "A link opened at “" (model/word-letters (get words link-from))
+                           :msg (str "A link opened at “" (old/word-letters (get words link-from))
                                      "” isn't closed in this line: [words](address).")}))}))

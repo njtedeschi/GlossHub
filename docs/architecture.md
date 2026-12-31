@@ -154,10 +154,12 @@ src/gloss/               the program
   chars.cljs             punctuation, escapes, letters                       │
   formatting.cljs        bold, italics, links: runs, entries, prose          │
   morph.cljs             \morph entries; gloss morphemes paired with them    │
-  model.cljs             the document: surfaces, word entries, derived views │
+  model.cljs             the read API: forwards to old/model.cljs            │
+  old/model.cljs         the document: surfaces, word entries, derived views │
   notes.cljs             which words notes quote; their numbers              │
   check.cljs             problems found once a document exists               │ the core
-  edit.cljs              the editors' document-to-document edits             │
+  edit.cljs              the editors' edits: forwards to old/edit.cljs       │
+  old/edit.cljs          the document-to-document edits themselves           │
   parse.cljs             input text → document, with problems                │
   parse/text.cljs        the \text tier                                      │
   parse/prosody.cljs     \scan and \syl; where \syl divides the words        │
@@ -335,7 +337,13 @@ bottom up:
   (`parse/read-entry` reads one, for the parser and the cell editor alike;
   `serialize/entry` writes one out); the formatting a tier takes from the
   text (`styles-from-text`); which rows an IGT or document has
-  (`igt-rows`, `doc-features`); the row order (`row-order`).
+  (`igt-rows`, `doc-features`); the row order (`row-order`). It holds
+  only forwarding definitions (`(def segs impl/segs)`) to
+  `gloss.old.model`, where the readers are; only the readers and the
+  parser know a document's keys, so changing what holds documents is
+  changing the namespace `gloss.model` requires. The parser calls the
+  readers it needs on its own intermediate (`seg-key`,
+  `surface-letters`, …) in `gloss.old.model` directly.
 - **`gloss.notes`**: `note-index`, the words each note's groups quote, the
   notes' numbers in reading order, where each note's text is shown, and
   their problems; computed over the whole document and cached per
@@ -344,7 +352,8 @@ bottom up:
   `check-doc`), each naming the tier it concerns; `problems`, every
   problem of a parse with its source line.
 - **`gloss.edit`**: `set-entry`, `set-free`, `replace-igt`, … each a pure
-  function from a document to a document.
+  function from a document to a document; like `gloss.model`, it forwards,
+  to `gloss.old.edit`.
 
 ### 4.5 Layout (`gloss.layout`)
 
