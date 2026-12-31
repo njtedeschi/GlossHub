@@ -139,7 +139,7 @@
   [doc id cited]
   (let [index (notes/note-index doc)]
     [(get-in index [:marks id])
-     (mapv #(first (notes/find-note doc %)) cited)
+     (mapv #(notes/find-note doc %) cited)
      (filter #(= id (:igt %)) (:problems index))]))
 
 (defn- igt-ui

@@ -77,7 +77,7 @@
            (problems "\\ex\n\\text a b c b\n\\note {a … b#3} x")))
     (is (empty? (problems "\\ex\n\\text a x a b\n\\note {a#2 … b} x"))))
   (testing "an escaped # is part of the quote"
-    (is (= "a\\#2" (notes/group-text {:words "a#2"})))))
+    (is (= "a\\#2" (ser/group-text {:words "a#2"})))))
 
 (deftest other-igts
   (testing "@label, by the label written after \\ex"
@@ -136,8 +136,8 @@
 
 (deftest editing
   (let [d (doc "\\ex\n\\text a b\n\\note {a} One\n\\note[t] {b} Two")]
-    (is (= "Uno" (:text (first (notes/find-note (edit/set-note d 0 " Uno ") 0)))))
-    (is (= "Dos" (:text (first (notes/find-note (edit/set-note d "t" "Dos") "t"))))))
+    (is (= "Uno" (:text (notes/find-note (edit/set-note d 0 " Uno ") 0))))
+    (is (= "Dos" (:text (notes/find-note (edit/set-note d "t" "Dos") "t")))))
   (testing "an IGT's source carries its notes"
     (let [d (doc "\\ex\n\\text a b\n\\note {a} One")
           igt (first (:igts d))

@@ -47,11 +47,18 @@
   (update-igt doc igt-id assoc :free (str/trim text)))
 
 (defn set-note
-  "Sets the text of the note with key `k`."
+  "Sets the text of the note with key `k` (gloss.notes/note-key): those
+  under IGTs are counted first, then those after \\end, as
+  gloss.notes/all-notes counts them."
   [doc k text]
-  (if-let [[_ path] (notes/find-note doc k)]
-    (assoc-in doc (conj path :text) (str/trim text))
-    doc))
+  (let [paths (concat (for [[i igt] (map-indexed vector (:igts doc))
+                            j (range (count (:notes igt)))]
+                        [:igts i :notes j])
+                      (for [j (range (count (:notes doc)))] [:notes j]))
+        path (first (keep-indexed (fn [i p] (when (= k (notes/note-key (get-in doc p) i)) p)) paths))]
+    (if path
+      (assoc-in doc (conj path :text) (str/trim text))
+      doc)))
 
 (defn- in-section
   "IGTs (just parsed) as IGTs of `section`, where they are put."
