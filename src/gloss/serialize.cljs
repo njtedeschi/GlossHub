@@ -264,17 +264,18 @@
   [doc]
   (let [sections (:sections doc)
         position (into {} (map-indexed (fn [i s] [(:id s) i]) sections))
+        m #(model/meta-of doc %)
         header (concat
                 [(str "\\glosshubformat " model/format-version)
-                 (str "\\title " (:title doc))]
-                (when-not (str/blank? (:about doc)) [(str "\\about " (prose (:about doc)))])
-                (when (:dir doc) [(str "\\dir " (:dir doc))])
-                (when (:lang doc) [(str "\\lang " (:lang doc))])
-                (when (seq (:order doc)) [(str "\\order " (str/join " " (map tiers/command (:order doc))))])
-                (map unsupported-field (:unsupported doc))
-                (for [[tag meaning] (sort (:abbrevs doc))]
+                 (str "\\title " (m :title))]
+                (when-not (str/blank? (m :about)) [(str "\\about " (prose (m :about)))])
+                (when (m :dir) [(str "\\dir " (m :dir))])
+                (when (m :lang) [(str "\\lang " (m :lang))])
+                (when (seq (m :order)) [(str "\\order " (str/join " " (map tiers/command (m :order))))])
+                (map unsupported-field (m :unsupported))
+                (for [[tag meaning] (sort (m :abbrevs))]
                   (str "\\abbr " tag " " meaning))
-                (for [{:keys [tag color label]} (:colors doc)]
+                (for [{:keys [tag color label]} (m :colors)]
                   (str "\\color " tag " " color (when label (str " " label)))))
         ;; IGTs in order, each section's heading before its first IGT; a
         ;; section without IGTs keeps its place.

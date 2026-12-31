@@ -180,9 +180,10 @@
   (lookup* vocab tag true))
 
 (defn document-vocab
-  "The vocabulary in effect for a document."
-  [doc]
-  (merge defaults (:abbrevs doc)))
+  "The vocabulary in effect for a document whose \\abbr lines give
+  `abbrevs` ({tag meaning})."
+  [abbrevs]
+  (merge defaults abbrevs))
 
 ;; ---------------------------------------------------------------------------
 ;; Parts of speech

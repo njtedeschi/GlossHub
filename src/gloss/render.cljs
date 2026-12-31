@@ -87,7 +87,7 @@
    ;; The reader's own order for this text, else the document's \order.
    :row-order (model/row-order doc (:reader-order view))
    :ui ui
-   :vocab (vocab/document-vocab doc)
+   :vocab (vocab/document-vocab (model/meta-of doc :abbrevs))
    :note-numbers (notes/note-numbers doc)})
 
 ;; ---------------------------------------------------------------------------
@@ -336,7 +336,7 @@
   (let [{:keys [view]} ctx
         word (:word wl)
         scan? (= "text" (:scan-row ctx))]
-    [:span.row.text {:lang (get-in ctx [:doc :lang])}
+    [:span.row.text {:lang (model/meta-of (:doc ctx) :lang)}
      (when-not (str/blank? (:pre word)) [:span.punct (:pre word)])
      (let [syls (syls-view ctx word (model/segs word "text") (get-in wl [:syls "text"]) scan?)
            sample (get-in ctx [:ruby-samples "text"])
@@ -642,7 +642,7 @@
 (defn igt-view
   "An IGT as read: its label above its body (`igt-body`)."
   [ctx igt label first-cited]
-  [:div.igt {:dir (get-in ctx [:doc :dir])}
+  [:div.igt {:dir (model/meta-of (:doc ctx) :dir)}
    [:div.igt-head [:span.label label]]
    (igt-body ctx igt {:first-cited first-cited})])
 
@@ -679,7 +679,7 @@
 (defn legend
   "The color rules' legend, when colors are shown."
   [ctx]
-  (let [colors (get-in ctx [:doc :colors])]
+  (let [colors (model/meta-of (:doc ctx) :colors)]
     (when (and (seq colors) (get-in ctx [:view :color]) (get-in ctx [:view :legend]))
       [:div.legend
        (for [{:keys [tag color label]} colors]

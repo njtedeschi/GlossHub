@@ -24,6 +24,16 @@
   2)
 
 ;; ---------------------------------------------------------------------------
+;; The metadata
+
+(defn meta-of
+  "The value of `k` in the document's metadata: :title, :about, :dir, :lang,
+  :order (row names), :abbrevs {tag meaning}, :colors [{:tag :color
+  :label}], or :unsupported (reserved commands, kept as written)."
+  [doc k]
+  (get doc k))
+
+;; ---------------------------------------------------------------------------
 ;; Surfaces
 ;;
 ;; \text and \text[translit] are an IGT's two surfaces: the text tiers
