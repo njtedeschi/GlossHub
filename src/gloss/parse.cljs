@@ -12,8 +12,8 @@
             [gloss.chars :as chars]
             [gloss.english :as english]
             [gloss.formatting :as fmt]
-            [gloss.model :as model]
             [gloss.morph :as morph]
+            [gloss.old.model :as old]
             [gloss.parse.prosody :as prosody]
             [gloss.parse.text :as text]
             [gloss.serialize :as ser]
@@ -372,7 +372,7 @@
 (defn- segment-word
   "A word divided on surface `s` by its entry of the surface's \\morph tier."
   [word s entry]
-  (let [result (morph/segment-word (model/surface-word word s) entry)]
+  (let [result (morph/segment-word (old/surface-word word s) entry)]
     (update-in word [:surfaces s] assoc
                :segs (:segs result)
                :morph-src (chars/escapes-as-written entry)
@@ -383,7 +383,7 @@
   words into morphemes."
   [ctx words]
   (reduce (fn [[words ds] s]
-            (let [k (model/seg-key "morph" s)]
+            (let [k (old/seg-key "morph" s)]
               (cond
                 (not (value ctx k)) [words ds]
                 (not (value ctx s))
@@ -394,7 +394,7 @@
                       [ws d] (assign-by-word words es #(segment-word %1 s %2) (str "\\" k))]
                   [ws (into ds (at-source-line ctx k d))]))))
           [words []]
-          model/divisible))
+          old/divisible))
 
 (defn read-entry
   "Reads an entry of tier `tier` (escapes hidden), for the parser and the
@@ -444,11 +444,11 @@
   the IGT afterwards (gloss.check), like their \\morph tiers."
   [ctx igt]
   (let [scan (value ctx "scan")
-        pros (into {} (for [s model/divisible
-                            :let [k (model/seg-key "syl" s)]
+        pros (into {} (for [s old/divisible
+                            :let [k (old/seg-key "syl" s)]
                             :when (value ctx k)]
                         [s (if (value ctx s)
-                             (prosody/parse-prosody (model/surface-letters igt s) (map :start (model/surface-ranges igt s))
+                             (prosody/parse-prosody (old/surface-letters igt s) (map :start (old/surface-ranges igt s))
                                             scan (value ctx k) s)
                              {:diagnostics [{:level :error :msg (str "\\" k " syllabifies the \\" (tiers/command s) " tier, but this IGT has none.")}]})]))
         no-syl (when (and scan (empty? pros))
@@ -457,7 +457,7 @@
                     :diagnostics [{:level :error :msg msg}]}))]
     {:prosody (into {} (for [[s p] pros :when (:prosody p)] [s (:prosody p)]))
      :raw (apply merge (concat (map :raw (vals pros)) [(:raw no-syl)]))
-     :diagnostics (concat (mapcat (fn [[s p]] (at-source-line ctx (model/seg-key "syl" s) (:diagnostics p))) pros)
+     :diagnostics (concat (mapcat (fn [[s p]] (at-source-line ctx (old/seg-key "syl" s) (:diagnostics p))) pros)
                           (at-source-line ctx "scan" (:diagnostics no-syl)))}))
 
 (defn- repeated-fields
@@ -753,10 +753,10 @@
   versions when an IGT has a \\text[translit]."
   [src]
   (let [translit? (some #(= "translit" (tier-key %)) (field-lines src))]
-    (for [s model/divisible
+    (for [s old/divisible
           :when (or (= s "text") translit?)
           tier ["morph" "syl"]]
-      (model/seg-key tier s))))
+      (old/seg-key tier s))))
 
 (defn fill-tier
   "Adds the tier `k` (see `fillable`) to every IGT of `src` that has the
@@ -774,13 +774,13 @@
                             :let [src-field (first (filter #(= from (tier-key %)) fields))]
                             :when (and src-field (not (some #(= k (tier-key %)) fields)))
                             :let [igt (:igt (parse-block fields))
-                                  word-of #(model/surface-word % from)
+                                  word-of #(old/surface-word % from)
                                   entries (for [w (:words igt)
                                                 :let [core (chars/restore-escapes (word-of w))]]
                                             (apply str (for [c (chars/letters-of core)] (subs core (:start c) (:end c)))))
                                   next-field (second (drop-while #(not= src-field %) fields))
                                   after (if (and (str/starts-with? k "syl") next-field
-                                                 (= (model/seg-key "morph" from) (tier-key next-field)))
+                                                 (= (old/seg-key "morph" from) (tier-key next-field)))
                                           next-field
                                           src-field)]]
                         ;; After that tier and its continuation lines.
