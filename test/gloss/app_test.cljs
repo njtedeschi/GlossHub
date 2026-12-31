@@ -315,7 +315,7 @@
       (is (= "Note A." (get-in (actions/handle s nil [:edit/start {:row "note" :note "n"}]) [:ui :draft])))
       (is (= "Mine" (get-in (actions/handle s nil [:edit/start {:row "title"}]) [:ui :draft]))))
     (testing "and is written back to its own place"
-      (is (= "Two" (get-in (state/current-doc (edit s {:igt (igt-id s 0) :row "ft"} "Two")) [:igts 0 :free])))
+      (is (= "Two" (model/free (get-in (state/current-doc (edit s {:igt (igt-id s 0) :row "ft"} "Two")) [:igts 0]))))
       (is (= "Note B." (:text (first (model/notes-under (get-in (state/current-doc (edit s {:row "note" :note "n"} "Note B.")) [:igts 0]))))))
       (is (= "Yours" (model/meta-of (state/current-doc (edit s {:row "title"} "  Yours ")) :title)))
       (is (= "Untitled" (model/meta-of (state/current-doc (edit s {:row "title"} " ")) :title))))))

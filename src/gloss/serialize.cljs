@@ -229,7 +229,7 @@
                             (when-let [v (or (get-in (model/raw igt) [k :text]) (syllables igt arg))]
                               [(str "\\" k " " v)]))))
     :entries (when (has arg) [(tier-field igt arg)])
-    :unsupported (map unsupported-field (:unsupported igt))
+    :unsupported (map unsupported-field (model/unsupported igt))
     :ft (when-not (str/blank? (model/free igt)) [(str "\\ft " (prose (model/free igt)))])))
 
 (defn igt-block

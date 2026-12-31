@@ -248,7 +248,7 @@
               "\\row isn't supported yet. It is kept as written but not shown."]
              (map :msg diagnostics)))
       (is (= [{:command "rowname" :opt "ja" :text "Japanese"}] (model/meta-of doc :unsupported)))
-      (is (= [{:command "row" :opt "ja" :text "{学|がく} \\-せい"}] (get-in doc [:igts 0 :unsupported])))
+      (is (= [{:command "row" :opt "ja" :text "{学|がく} \\-せい"}] (model/unsupported (get-in doc [:igts 0]))))
       (is (= #{:ruby :free} (model/doc-features doc))))
     (testing "and written back out"
       (let [out (ser/document-source doc)]

@@ -113,6 +113,12 @@
   [igt s]
   (get-in igt [:prosody s]))
 
+(defn morph-problems
+  "The problems found dividing a word with its \\morph entry on surface
+  `s`, [{:level :msg}]."
+  [word s]
+  (get-in word [:surfaces s :morph-problems]))
+
 (defn morph-structure
   "The segments that say what a word's morphemes are: those of the first
   surface with a \\morph entry (they agree when both have one), else nil
@@ -143,6 +149,12 @@
   :reason}}."
   [igt]
   (:raw igt))
+
+(defn unsupported
+  "The reserved commands under an IGT, kept as written: [{:command :opt
+  :text}]."
+  [igt]
+  (:unsupported igt))
 
 (defn links
   "The link of each word of an IGT that has one, by its index: {i url}."
@@ -198,13 +210,21 @@
   [word]
   (:ruby word))
 
+(defn- row-entry
+  "What a word has in row `row`, through the readers above."
+  [word row]
+  (case row
+    "translit" (segs word "translit")
+    "glmorph" (glosses word)
+    "glword" (first (glword word))
+    "pos" (pos-text word)
+    (transcription word row)))
+
 (defn has-row?
   "Whether a word has something in row `row`, a row under the words."
   [word row]
-  (if (= row "translit")
-    (boolean (seq (segs word "translit")))
-    (let [v (get word (keyword row))]
-      (if (string? v) (not (str/blank? v)) (boolean (seq v))))))
+  (let [v (row-entry word row)]
+    (if (string? v) (not (str/blank? v)) (boolean (seq v)))))
 
 (defn igt-rows
   "The rows under the words that an IGT has something in."
