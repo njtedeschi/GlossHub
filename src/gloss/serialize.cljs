@@ -189,13 +189,13 @@
 (defn group-text
   "A group as written inside its braces, escaped so that it reads back the
   same."
-  [{:keys [at star? words from to from-nth to-nth] n :nth}]
+  [{:keys [at star? from to from-nth to-nth] quoted :quote n :nth}]
   (let [esc (fn [s] (let [s (chars/escape (set "\\{}#") s)]
                       (if (#{"@" "*"} (subs s 0 1)) (str "\\" s) s)))
         q (fn [s n] (str (esc (str s)) (when n (str "#" n))))
         head (str (when at (str "@" (when (:section at) (str (:section at) "/")) (:label at)))
                   (when star? "*"))
-        body (if from (str (q from from-nth) " … " (q to to-nth)) (q words n))]
+        body (if from (str (q from from-nth) " … " (q to to-nth)) (q quoted n))]
     (str head (when (seq head) " ") body)))
 
 (defn note-source

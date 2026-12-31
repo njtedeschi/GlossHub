@@ -88,7 +88,7 @@
           igt (get-in doc [:igts 2])
           {:keys [igts]} (parse/parse-igts (ser/igt-block igt))]
       (is (= (dissoc igt :id) (dissoc (first igts) :id)))
-      (is (= [{:tag "manner" :groups [{:words "ōre benignō"}] :text "Ablative of manner"}] (:notes (first igts)))))))
+      (is (= [{:tag "manner" :groups [{:quote "ōre benignō"}] :text "Ablative of manner"}] (:notes (first igts)))))))
 
 (deftest parts-of-speech
   (let [{:keys [doc]} (parse/parse-document
