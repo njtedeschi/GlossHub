@@ -19,16 +19,16 @@
 (deftest styles-in-text
   (testing "each style, and styles together"
     (is (= [#{:italic} #{:italic} #{:bold} #{:bold} #{:strike} #{:highlight} #{:underline}]
-           (map #(:styles (first (:fmt %)))
+           (map #(:styles (first (model/word-fmt %)))
                 (words "\\text *a* _b_ **c** __d__ ~~e~~ ==f== ++g++"))))
     (is (= [{:start 0 :end 1 :styles #{:bold}} {:start 1 :end 2 :styles #{:bold :italic}}]
-           (:fmt (first (words "\\text **a*b***")))))
-    (is (= #{:bold :italic} (:styles (first (:fmt (first (words "\\text ***a***"))))))))
+           (model/word-fmt (first (words "\\text **a*b***")))))
+    (is (= #{:bold :italic} (:styles (first (model/word-fmt (first (words "\\text ***a***"))))))))
   (testing "across words, from the edges"
-    (is (= [true true false] (map #(boolean (seq (:fmt %))) (words "\\text **a b** c"))))
+    (is (= [true true false] (map #(boolean (seq (model/word-fmt %))) (words "\\text **a b** c"))))
     (is (empty? (msgs "\\text **a b** c"))))
   (testing "inside a word, closing in it"
-    (is (= [{:start 3 :end 6 :styles #{:bold}}] (:fmt (first (words "\\text rīd**ent**")))))
+    (is (= [{:start 3 :end 6 :styles #{:bold}}] (model/word-fmt (first (words "\\text rīd**ent**")))))
     (is (empty? (msgs "\\text rīd**ent**")))
     (is (some #(re-find #"must close in it" %) (msgs "\\text a**b c**"))))
   (testing "underscores inside a word are letters (and reserved)"
@@ -38,7 +38,7 @@
     (is (some #(re-find #"isn't open" %) (msgs "\\text a**")))
     (is (some #(re-find #"already open" %) (msgs "\\text **a **b** c**"))))
   (testing "a delimiter must touch its word"
-    (is (= [false false] (map #(boolean (seq (:fmt %))) (words "\\text ** a ** b"))))
+    (is (= [false false] (map #(boolean (seq (model/word-fmt %))) (words "\\text ** a ** b"))))
     (is (some #(re-find #"must touch the word" %) (msgs "\\text ** a")))))
 
 (deftest round-trips
@@ -53,21 +53,21 @@
     (is (str/includes? (ser/document-source (doc "\\text _a_ __b__")) "\\text *a* **b**"))))
 
 (deftest links
-  (is (= ["u" "u" nil] (map :link (words "\\text [a b](u) c"))))
+  (is (= ["u" "u" nil] (map (model/links (get-in (doc "\\text [a b](u) c") [:igts 0])) (range 3))))
   (is (some #(re-find #"needs its address" %) (msgs "\\text [a b] c")))
   (is (some #(re-find #"isn't closed in this line" %) (msgs "\\text [a b c"))))
 
 (deftest glword-cells
   (let [w (first (words "\\text a\n\\glword {**the** boy}"))]
-    (is (= "the boy" (:glword w)))
-    (is (= [{:start 0 :end 3 :styles #{:bold}}] (:glword-fmt w))))
+    (is (= "the boy" (first (model/glword w))))
+    (is (= [{:start 0 :end 3 :styles #{:bold}}] (second (model/glword w)))))
   (is (some #(re-find #"isn't closed in it" %) (msgs "\\text a\n\\glword **x")))
   (testing "editing a cell"
     (let [d (doc "\\text a\n\\glword x")
           id (get-in d [:igts 0 :id])
           w (get-in (edit/set-entry d id 0 "glword" "*o* boy") [:igts 0 :words 0])]
-      (is (= "o boy" (:glword w)))
-      (is (= [{:start 0 :end 1 :styles #{:italic}}] (:glword-fmt w))))))
+      (is (= "o boy" (first (model/glword w))))
+      (is (= [{:start 0 :end 1 :styles #{:italic}}] (second (model/glword w)))))))
 
 (deftest carried-into-other-rows
   (let [[w] (words "\\text **Mūs**a\n\\morph Mūs-a")]

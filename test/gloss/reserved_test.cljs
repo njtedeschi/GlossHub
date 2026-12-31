@@ -73,6 +73,6 @@
   (is (= "" (chars/strip-punct "")))
   (let [src (igt "\\glmorph eye(N) boy[NOM]\n")
         doc (:doc (parse/parse-document src))]
-    (is (= ["eye(N)" "boy[NOM]"] (map #(-> % :glmorph first :text) (:words (first (:igts doc))))))
+    (is (= ["eye(N)" "boy[NOM]"] (map #(-> % model/glosses first :text) (:words (first (:igts doc))))))
     (is (empty? (msgs src)))
     (is (round-trips? src))))
