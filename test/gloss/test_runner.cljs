@@ -3,6 +3,7 @@
   ends in -test. A new test namespace only needs adding to this list."
   (:require [cljs.test :as t]
             [gloss.app-test]
+            [gloss.corpus-test]
             [gloss.formatting-test]
             [gloss.guide-test]
             [gloss.infix-test]
