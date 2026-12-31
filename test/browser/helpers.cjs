@@ -29,7 +29,13 @@ async function start() {
   const server = await serve();
   // CHROMIUM_PATH runs the tests with a Chromium installed apart from
   // Playwright's own (as in some containers); by default, Playwright's.
-  const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  let browser;
+  try {
+    browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+  } catch (e) {
+    server.close(); // or it would keep the test run from ever ending
+    throw e;
+  }
   const base = `http://127.0.0.1:${server.address().port}/`;
   return {
     base,
