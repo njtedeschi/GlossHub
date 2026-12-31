@@ -1,6 +1,7 @@
 (ns gloss.serialize-test
   (:require [cljs.test :refer [deftest is testing]]
             [clojure.string :as str]
+            [gloss.edit :as edit]
             [gloss.model :as model]
             [gloss.parse :as parse]
             [gloss.serialize :as ser]))
@@ -81,6 +82,16 @@
                 "\\abbr AA first\n\\abbr ZZ last")
            header)
         "abbreviations in order, so a text is always written the same way")
+    (is (reads-back? doc))))
+
+(deftest header-set-by-an-edit
+  ;; As the title's cell and "Save as the text's order" set them.
+  (let [doc (-> (parsed "\\title T\n\\igt\n\\text a\n\\glmorph x\n")
+                (edit/set-meta :title "U")
+                (edit/set-meta :order ["glmorph" "text"]))]
+    (is (= "U" (model/meta-of doc :title)))
+    (is (= "\\glosshubformat 2\n\\title U\n\\order glmorph text"
+           (first (str/split (ser/document-source doc) #"\n\n"))))
     (is (reads-back? doc))))
 
 (deftest prose-keeps-its-lines

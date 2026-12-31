@@ -32,7 +32,7 @@
   (case row
     "ft" (edit/set-free doc igt value)
     "note" (edit/set-note doc note value)
-    "title" (assoc doc :title (if (str/blank? value) "Untitled" (str/trim value)))
+    "title" (edit/set-meta doc :title (if (str/blank? value) "Untitled" (str/trim value)))
     (edit/set-entry doc igt word row value)))
 
 (defn- start-edit
@@ -221,7 +221,7 @@
     :row-order/save-doc (let [v (state/page-view s)
                               order (model/present-rows (state/current-doc s) (:reader-order v))]
                           (-> s
-                              (state/update-doc assoc :order order)
+                              (state/update-doc edit/set-meta :order order)
                               (update-in [:view :row-orders] dissoc (state/doc-key s))))
     :new/open (assoc s :ui {:new? true})
     :new/cancel (assoc s :ui {})
@@ -229,7 +229,7 @@
                                :slug (or (get-in s [:overrides (second arg)]) (:doc (state/text-by-slug (second arg))))
                                :id (get-in s [:docs (second arg)])
                                (state/current-doc s))]
-                     (add-doc s (update doc :title str " (copy)") :read))
+                     (add-doc s (edit/set-meta doc :title (str (model/meta-of doc :title) " (copy)")) :read))
     :status/dismiss (update s :status dissoc arg)
     ;; Highlighting a note's words: a set of note keys, for the visit.
     :note/highlight (update s :note-highlight #(let [h (set %)] (if (h arg) (disj h arg) (conj h arg))))

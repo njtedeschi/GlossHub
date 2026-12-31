@@ -7,6 +7,11 @@
             [gloss.morph :as morph]
             [gloss.notes :as notes]))
 
+(defn set-meta
+  "Sets `k` in the document's metadata to `v` (see gloss.model/meta-of)."
+  [doc k v]
+  (assoc doc k v))
+
 (defn update-igt
   "The document with IGT `igt-id` replaced by (f igt & args)."
   [doc igt-id f & args]
