@@ -8,7 +8,8 @@
             [gloss.app.state :as state]
             [gloss.app.storage :as storage]
             [gloss.app.text :as text]
-            [gloss.app.ui :as ui]))
+            [gloss.app.ui :as ui]
+            [gloss.model :as model]))
 
 (defn page
   "The whole page for the state's route."
@@ -31,7 +32,7 @@
         guide-page (some-> (:guide-page route) md-pages/by-slug)
         section (some #(when (= (ui/section-of route) (first %)) (second %)) state/sections)]
     (cond
-      doc (str (:title doc) " · " state/site-name)
+      doc (str (model/meta-of doc :title) " · " state/site-name)
       guide-page (str (:title guide-page) " · Guide · " state/site-name)
       (= :about (:page route)) (str (:title md-pages/about) " · " state/site-name)
       section (str section " · " state/site-name)

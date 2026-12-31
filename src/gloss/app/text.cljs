@@ -72,7 +72,7 @@
     (if (= (:id igt) (:igt source))
       (let [parsed (parse/parse-igts (:text source))]
         (igt-source-editor ctx label parsed (edit/replace-igt doc (:id igt) (:igts parsed)) (:text source)))
-      [:div.igt {:id (str "igt-" (:id igt)) :dir (:dir doc)}
+      [:div.igt {:id (str "igt-" (:id igt)) :dir (model/meta-of doc :dir)}
        [:div.igt-head
         [:span.label label]
         [:span.igt-tools
@@ -175,8 +175,8 @@
   [s doc view]
   (let [ctx (assoc (render/context doc view {}) :read? true :hl-keys (set (:note-highlight s)))]
     (list
-     [:h1.title (:title doc)]
-     (when-not (str/blank? (:about doc)) [:p.about (render/prose (:about doc))])
+     [:h1.title (model/meta-of doc :title)]
+     (when-not (str/blank? (model/meta-of doc :about)) [:p.about (render/prose (model/meta-of doc :about))])
      (render/legend ctx)
      (text-igts ctx doc :read (fn [ctx igt _ label cited] (render/igt-view ctx igt label cited)))
      (render/end-notes ctx))))
@@ -191,7 +191,7 @@
     (list
      (if (= title-target (:editing ui))
        [:h1.title (render/cell-editor ctx)]
-       [:h1.title.editable {:on {:click [:edit/start title-target]} :title "Click to rename"} (:title doc)])
+       [:h1.title.editable {:on {:click [:edit/start title-target]} :title "Click to rename"} (model/meta-of doc :title)])
      (render/legend ctx)
      (if-let [text (:doc-source ui)]
        (let [{pdoc :doc :as parsed} (parse/parse-document text)]

@@ -27,12 +27,12 @@
        (for [{:keys [slug doc]} @state/library]
        [:li
         [:div.entry-head
-         [:a.library-title {:href (str "#" slug)} (:title doc)]
+         [:a.library-title {:href (str "#" slug)} (model/meta-of doc :title)]
          (when (get-in s [:overrides slug])
            [:span.badge {:title "You have edited this text in this browser"} "edited"])
          [:span.entry-actions
           [:button.small {:on {:click [:doc/duplicate [:slug slug]]}} "Duplicate"]]]
-        (when-not (str/blank? (:about doc)) [:p (render/prose (:about doc))])])])]))
+        (when-not (str/blank? (model/meta-of doc :about)) [:p (render/prose (model/meta-of doc :about))])])])]))
 
 (defn mine-page
   "The Texts page, My texts tab: the reader's own texts."
@@ -52,13 +52,13 @@
          (for [[id doc] own]
            [:li
             [:div.entry-head
-             [:a.library-title {:href (str "#" id)} (:title doc)]
+             [:a.library-title {:href (str "#" id)} (model/meta-of doc :title)]
              [:span.entry-actions
               [:button.small {:on {:click [:doc/duplicate [:id id]]}} "Duplicate"]
               (ui/confirm-button s [:doc id] [:doc/delete id] "Delete" "Click again to delete")]]
-            [:p (if (str/blank? (:about doc))
+            [:p (if (str/blank? (model/meta-of doc :about))
                   (english/counted (count (:igts doc)) "IGT" "IGTs")
-                  (render/prose (:about doc)))]])]
+                  (render/prose (model/meta-of doc :about)))]])]
         [:p.hint-block (if (seq @state/library)
                          "None yet. Start one with New, or duplicate a published text."
                          "None yet. Start one with New.")])
@@ -110,7 +110,7 @@
   [text]
   (let [doc (:doc (parse/parse-document text model/format-version))]
     [:figure.tier-grid
-     [:table {:dir (:dir doc)}
+     [:table {:dir (model/meta-of doc :dir)}
       [:tbody
        (for [[command cells] (ser/igt-grid (first (:igts doc)))]
          [:tr
