@@ -89,6 +89,21 @@ describe('pages', () => {
     assert.deepEqual(await page.locator('.nav-links [aria-current=page]').allTextContents(), ['Guide']);
   });
 
+  it('the logo leads to the Texts page, and is called GlossHub', async () => {
+    await open(page, 'about');
+    await page.locator('.nav-bar').getByRole('link', { name: 'GlossHub', exact: true }).click();
+    await page.waitForFunction(() => location.hash === '#published');
+  });
+
+  it('the logo and the sections fit on one row: without the name on a phone', async () => {
+    for (const [width, file] of [[1100, 'lockup-nav-dark.svg'], [481, 'lockup-nav-dark.svg'], [360, 'wheel-dark.svg']]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForFunction(f => document.querySelector('.brand img').currentSrc.endsWith(f), file);
+      assert.equal((await page.locator('.nav-bar').boundingBox()).height, 64, `at ${width}`);
+    }
+    await page.setViewportSize({ width: 1100, height: 900 });
+  });
+
   it('has no sideways scrolling on a phone', async () => {
     await page.setViewportSize({ width: 390, height: 800 });
     for (const hash of ['published', 'latin', 'hebrew', 'japanese', 'guide-morphemes-and-glosses', 'settings']) {
