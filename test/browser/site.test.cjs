@@ -39,4 +39,16 @@ describe('the assembled site', () => {
     assert.match(await page.locator('.site-footer .version').innerText(), /^Version abcdef0 \(/);
     assert.deepEqual(page.errors, []);
   });
+
+  it('shows the logo in the navigation bar, on a wide screen and on a phone', async () => {
+    const page = await freshPage(env);
+    for (const [width, file] of [[1100, 'lockup-nav-dark.svg'], [390, 'wheel-dark.svg']]) {
+      await page.setViewportSize({ width, height: 800 });
+      // naturalWidth is 0 for an image that didn't load.
+      await page.waitForFunction(f => {
+        const img = document.querySelector('.brand img');
+        return img.currentSrc.endsWith(f) && img.complete && img.naturalWidth > 0;
+      }, file, { timeout: 5000 });
+    }
+  });
 });

@@ -146,13 +146,22 @@ Header (before the first \\igt or \\section):
     (:published :mine :text :own) "texts"
     (some-> (:page route) name)))
 
+(def ^:private brand
+  "The site's name, leading to its first page: the logo with the name, or
+  the wheel alone where that and the sections don't fit on one row. The bar
+  is dark in both themes, and so are the files'."
+  [:a.brand {:href "#published"}
+   [:picture
+    [:source {:media "(max-width: 480px)" :srcset "logo/wheel-dark.svg" :width 40 :height 40}]
+    [:img {:src "logo/lockup-nav-dark.svg" :width 166 :height 52 :alt state/site-name}]]])
+
 (defn- nav-bar
   "The navigation bar, with the current section marked."
   [route]
   (let [current (section-of route)]
     [:nav.nav-bar {:aria-label "Site"}
      [:div.nav-inner
-      [:a.brand {:href "#published"} state/site-name]
+      brand
       [:ul.nav-links
        (for [[href label] state/sections]
          [:li [:a {:href (str "#" href) :aria-current (when (= current href) "page")} label]])]]]))
@@ -217,7 +226,7 @@ Header (before the first \\igt or \\section):
   [message]
   [:div.app
    [:nav.nav-bar {:aria-label "Site"}
-    [:div.nav-inner [:a.brand {:href "#published"} state/site-name]]]
+    [:div.nav-inner brand]]
    [:div.page
     [:main.crash
      [:h1.title "Something went wrong"]
