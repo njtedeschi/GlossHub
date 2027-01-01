@@ -1,7 +1,7 @@
 <h1>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="public/logo/lockup-dark.svg">
-    <img src="public/logo/lockup-light.svg" alt="GlossHub" width="400">
+    <img src="public/logo/lockup-light.svg" alt="GlossHub" width="320">
   </picture>
 </h1>
 
