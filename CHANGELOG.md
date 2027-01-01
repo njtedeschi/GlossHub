@@ -8,6 +8,11 @@ format has a version of its own, independent of these
 
 ## [Unreleased]
 
+### Added
+
+- An icon for the browser's tab: γλ, the first two letters of γλῶσσα,
+  from which "gloss" comes.
+
 ### Fixed
 
 - Problems with `\dir`, `\abbr` and `\color` give their line in
