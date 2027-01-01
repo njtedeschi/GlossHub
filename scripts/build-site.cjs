@@ -3,6 +3,9 @@
 //   - the script and the stylesheet are named after their content
 //     (js/main.3f2a91c0.js), and index.html points at those names, so a
 //     browser never keeps running an old script after a deploy;
+//   - the logo and the icon (public/logo/) are copied under their own
+//     names, which the page and its script refer to: they hardly ever
+//     change;
 //   - the version (the commit it was built from) is written into the page,
 //     where the footer shows it.
 // Usage: node scripts/build-site.cjs [version]
@@ -49,6 +52,7 @@ fs.mkdirSync(to);
 let html = fs.readFileSync(path.join(from, 'index.html'), 'utf8');
 html = replaceOnce(html, '"js/main.js"', `"${hashed('js/main.js')}"`);
 html = replaceOnce(html, '"css/style.css"', `"${hashed('css/style.css')}"`);
+fs.cpSync(path.join(from, 'logo'), path.join(to, 'logo'), { recursive: true });
 const v = version();
 html = replaceOnce(html, '<title>', `<meta name="glosshub-version" content="${v}">\n  <title>`);
 fs.writeFileSync(path.join(to, 'index.html'), html);
