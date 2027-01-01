@@ -1,11 +1,16 @@
-# GlossHub
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/logo/lockup-dark.svg">
+    <img src="public/logo/lockup-light.svg" alt="GlossHub" width="400">
+  </picture>
+</h1>
 
 [![Deploy](https://github.com/njtedeschi/GlossHub/actions/workflows/deploy.yml/badge.svg)](https://github.com/njtedeschi/GlossHub/actions/workflows/deploy.yml)
 
-A web tool for annotating texts in linguistically interesting ways:
-interlinear glosses, scansion, ruby readings, transliteration and notes,
-shown at whatever level of detail the reader chooses, and editable on the
-page.
+GlossHub is a web tool for annotating texts in linguistically interesting
+ways: interlinear glosses, scansion, ruby readings, transliteration and
+notes, shown at whatever level of detail the reader chooses, and editable
+on the page.
 
 **Try it at [njtedeschi.github.io/GlossHub](https://njtedeschi.github.io/GlossHub/).**
 
