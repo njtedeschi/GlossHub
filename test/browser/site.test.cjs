@@ -22,7 +22,9 @@ describe('the assembled site', () => {
   it('has every file index.html refers to', () => {
     const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
     const files = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map(m => m[1]).filter(f => !/^https?:/.test(f));
-    assert.ok(files.length >= 2, 'the script and the stylesheet, at least');
+    for (const kind of [/^js\/main\./, /^css\/style\./, /^logo\/icon\.svg$/]) {
+      assert.ok(files.some(f => kind.test(f)), String(kind));
+    }
     for (const file of files) assert.ok(fs.existsSync(path.join(site, file)), file);
   });
 
