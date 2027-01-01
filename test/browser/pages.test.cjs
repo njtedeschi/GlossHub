@@ -96,10 +96,14 @@ describe('pages', () => {
   });
 
   it('the logo and the sections fit on one row: without the name on a phone', async () => {
-    for (const [width, file] of [[1100, 'lockup-nav-dark.svg'], [481, 'lockup-nav-dark.svg'], [360, 'wheel-dark.svg']]) {
+    for (const [width, file] of [[1100, 'lockup-dark.svg'], [641, 'lockup-dark.svg'], [640, 'wheel-dark.svg'], [360, 'wheel-dark.svg']]) {
       await page.setViewportSize({ width, height: 800 });
       await page.waitForFunction(f => document.querySelector('.brand img').currentSrc.endsWith(f), file);
-      assert.equal((await page.locator('.nav-bar').boundingBox()).height, 64, `at ${width}`);
+      const bar = await page.locator('.nav-bar').boundingBox();
+      assert.equal(bar.height, 64, `at ${width}`);
+      const bottom = async what => { const b = await page.locator(what).first().boundingBox(); return b.y + b.height; };
+      const apart = Math.abs(await bottom('.nav-links a') - await bottom('.brand img'));
+      assert.ok(apart < 0.5, `the links' line is ${apart} px from the wheel's bottom at ${width}`);
     }
     await page.setViewportSize({ width: 1100, height: 900 });
   });

@@ -42,7 +42,7 @@ describe('the assembled site', () => {
 
   it('shows the logo in the navigation bar, on a wide screen and on a phone', async () => {
     const page = await freshPage(env);
-    for (const [width, file] of [[1100, 'lockup-nav-dark.svg'], [390, 'wheel-dark.svg']]) {
+    for (const [width, file] of [[1100, 'lockup-dark.svg'], [390, 'wheel-dark.svg']]) {
       await page.setViewportSize({ width, height: 800 });
       // naturalWidth is 0 for an image that didn't load.
       await page.waitForFunction(f => {

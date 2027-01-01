@@ -11,7 +11,7 @@ format has a version of its own, independent of these
 ### Added
 
 - The GlossHub logo, in the navigation bar: a wheel whose spokes are a
-  blue γ and a red λ.
+  blue γ and a red λ. The links beside it are larger.
 - An icon for the browser's tab: γλ, the first two letters of γλῶσσα,
   from which "gloss" comes.
 

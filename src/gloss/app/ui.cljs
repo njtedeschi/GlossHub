@@ -149,11 +149,12 @@ Header (before the first \\igt or \\section):
 (def ^:private brand
   "The site's name, leading to its first page: the logo with the name, or
   the wheel alone where that and the sections don't fit on one row. The bar
-  is dark in both themes, and so are the files'."
+  is dark in both themes, and so are the files'. The width at which they
+  change is also in the stylesheet (.nav-links)."
   [:a.brand {:href "#published"}
    [:picture
-    [:source {:media "(max-width: 480px)" :srcset "logo/wheel-dark.svg" :width 40 :height 40}]
-    [:img {:src "logo/lockup-nav-dark.svg" :width 166 :height 52 :alt state/site-name}]]])
+    [:source {:media "(max-width: 640px)" :srcset "logo/wheel-dark.svg" :width 40 :height 40}]
+    [:img {:src "logo/lockup-dark.svg" :width 242 :height 52 :alt state/site-name}]]])
 
 (defn- nav-bar
   "The navigation bar, with the current section marked."
