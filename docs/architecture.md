@@ -21,13 +21,14 @@ on it: setup, commands, tests and the process for changes.
 ## 1. The big picture
 
 GlossHub is a **static site**: there is no server-side program. A web
-server only hands out four kinds of file, and everything else happens in
+server only hands out five kinds of file, and everything else happens in
 the reader's browser:
 
 ```
 public/index.html      the page skeleton: an empty <div id="app">
 public/css/style.css   how everything looks
 public/js/main.js      the whole program, compiled from ClojureScript
+public/logo/           the logo and the icon
 (fonts, from Google Fonts)
 ```
 
@@ -187,7 +188,7 @@ and needs a browser; everything else runs on Node too.
 scripts/build-site.cjs   assembles the deployable site (content-named files, version stamp)
 pages/                   the Markdown pages: the Guide's (guide/<group>/*.md) and About
 texts/*.gloss            published texts, in the input format (the Aeneid)
-public/                  what is served: index.html, css/style.css (js/ is built)
+public/                  what is served: index.html, css/style.css, logo/ (js/ is built)
 test/gloss/              unit tests (cljs.test, on Node)
 test/browser/            browser tests (Playwright, Node's test runner)
 test/fixtures/           constructed texts the two test suites share

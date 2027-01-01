@@ -1,15 +1,18 @@
-// Shared set-up for the browser tests: a static server for public/ and a
-// browser page that records errors. The site must be built first
-// (`clj -M:release`).
+// Shared set-up for the browser tests: a static server for public/ (or
+// another folder) and a browser page that records errors. The site must be
+// built first (`clj -M:release`).
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 
-const root = path.join(__dirname, '..', '..', 'public');
-const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.map': 'application/json' };
+const publicFolder = path.join(__dirname, '..', '..', 'public');
+const types = {
+  '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.map': 'application/json',
+  '.svg': 'image/svg+xml', '.png': 'image/png',
+};
 
-function serve() {
+function serve(root) {
   return new Promise(resolve => {
     const server = http.createServer((req, res) => {
       const file = path.join(root, decodeURIComponent(req.url.split('?')[0]).replace(/\/$/, '/index.html'));
@@ -21,12 +24,12 @@ function serve() {
   });
 }
 
-/** Starts the server and a browser; `close` stops both. */
-async function start() {
-  if (!fs.existsSync(path.join(root, 'js', 'main.js'))) {
+/** Starts a server for `root` and a browser; `close` stops both. */
+async function start(root = publicFolder) {
+  if (!fs.existsSync(path.join(publicFolder, 'js', 'main.js'))) {
     throw new Error('public/js/main.js is missing: build the site first (clj -M:release).');
   }
-  const server = await serve();
+  const server = await serve(root);
   // CHROMIUM_PATH runs the tests with a Chromium installed apart from
   // Playwright's own (as in some containers); by default, Playwright's.
   let browser;

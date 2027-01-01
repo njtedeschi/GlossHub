@@ -139,9 +139,11 @@ there.
 
 [Playwright](https://playwright.dev) drives Chromium through the built
 site, with Node's own test runner, in `test/browser/`: pages, editing,
-display options, notes, data safety, export and import. Within a file the
-tests are steps of one visit (the undo test undoes the edit made by the
-test before it), so run a file as a whole:
+display options, notes, data safety, export and import. `site.test.cjs`
+alone runs on the deployable site: it assembles `site/` from the last
+build (replacing what was there), and checks that nothing is missing from
+it. Within a file the tests are steps of one visit (the undo test undoes
+the edit made by the test before it), so run a file as a whole:
 `node --test test/browser/editing.test.cjs`. Where Playwright can't
 install its own browser but a Chromium is there, `CHROMIUM_PATH` names it:
 `CHROMIUM_PATH=/path/to/chromium npm run test:browser`. To watch what a test does,
