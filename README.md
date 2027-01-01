@@ -111,3 +111,8 @@ examples from the
 [Leipzig Glossing Rules](https://www.eva.mpg.de/lingua/resources/glossing-rules.php)
 and the works they cite; each is credited under it and in the Sources of
 its page, and they aren't covered by that license.
+
+The GlossHub logo and icon, in [`public/logo/`](public/logo/), aren't
+covered by it either: their rights are reserved, and
+[their own notice](public/logo/LICENSE.md) says what you may do with them
+without asking.
