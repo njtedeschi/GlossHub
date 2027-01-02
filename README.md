@@ -12,7 +12,7 @@ ways: interlinear glosses, scansion, ruby readings, transliteration and
 notes, shown at whatever level of detail the reader chooses, and editable
 on the page.
 
-**Try it at [njtedeschi.github.io/GlossHub](https://njtedeschi.github.io/GlossHub/).**
+**Try it at [glosshub.org](https://glosshub.org/).**
 
 Texts are written in a plain-text format close to the LaTeX glossing
 packages linguists already use, checked as you type. This is the first
