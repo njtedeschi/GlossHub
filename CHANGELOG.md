@@ -51,6 +51,8 @@ format has a version of its own, independent of these
 
 ### Changed
 
+- GlossHub's address is now [glosshub.org](https://glosshub.org/).
+  Links to the old GitHub Pages address lead there.
 - The site and its messages say *IGT* where they said *line* (*+ IGT*,
   *New IGT*, a translation *below each IGT*), *command* where they said
   *marker*, *Row order* where they said *Layer order*, and *glossing
